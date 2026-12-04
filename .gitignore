@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+ucode.elf
+tomato_plant.usd
+
+# Captured datasets and rendered artifacts
+tomato_dataset*/
+tomato_field_captures/
+background_captures/
+harvest_row_captures/
+*.png
+*.log
+
+# Weights and training outputs
+model_weights/
+training_runs/

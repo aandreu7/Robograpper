@@ -27,7 +27,7 @@ INSTRUCCIONES DE EJECUCIÓN:
 import math
 import os
 import random
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, PhysxSchema
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, PhysxSchema
 
 # ==============================================================================
 # PARAMETERS - CONFIGURACIÓN GENERAL Y BOTÁNICA (MODIFICABLE POR EL USUARIO)
@@ -128,8 +128,8 @@ robot_distance_x = 0.70     # Distancia simétrica X al centro de la planta (70 
 
 # --- Cesta Agrícola de Recolección (Equidistante) ---
 enable_basket = True        # Habilitar la inclusión de la cesta agrícola de cosecha
-basket_pos_x = 0.0          # Posición X centrada equidistante entre ambos robots (0.0 m)
-basket_pos_y = 0.55         # Posición Y frente a la maceta (45 cm)
+basket_pos_x = -0.25        # Dentro del espacio util del robot frontal
+basket_pos_y = 0.40         # Fuera de la planta y alejada del limite de alcance
 basket_pos_z = 0.0          # Posición Z apoyada en el suelo
 
 # --- Generación Procedural y Exportación ---
@@ -313,8 +313,9 @@ def create_procedural_harvest_basket(stage, basket_path, position):
 # GENERACIÓN BOTÁNICA PRINCIPAL
 # ==============================================================================
 
-def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_robots=1):
-    random.seed(random_seed)
+def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_robots=1,
+                                  robot_usd_url=None, plant_sample=None):
+    random.seed(random_seed if plant_sample is None else plant_sample[0])
 
     import isaacsim.core.experimental.utils.app as app_utils
 
@@ -585,7 +586,6 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
     # --------------------------------------------------------------------------
     # 6. TOMATES INDIVIDUALES ELEVADOS Y SEPARADOS EN SECTORES ALCANZABLES (FRONTAL Y LATERALES)
     # --------------------------------------------------------------------------
-    print("[Info] Generando 10 tomates independientes en sectores Frontal, Lateral Norte (+Y) y Lateral Sur (-Y)...")
     
     tomato_configs = [
         # (node_index, yaw_degrees, out_distance)
@@ -600,6 +600,20 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
         (13, 225.0, 0.10),  # Tomato 09: Lateral Sur (-Y)
         (14, 180.0, 0.12),  # Tomato 10: Frontal (-X)
     ]
+    sample_rng = None
+    if plant_sample is not None:
+        sample_seed, fruit_count = plant_sample
+        if not 6 <= fruit_count <= 15:
+            raise ValueError("El lote requiere entre 6 y 15 tomates.")
+        sample_rng = random.Random(sample_seed)
+        # Space pedicels on alternating height bands and angular sectors.
+        slots = [(node, base + (node % 2) * 12.)
+                 for node in (3, 5, 7, 9, 11, 13, 14)
+                 for base in (115., 180., 235.)
+                 if node != 14 or base == 180.]
+        tomato_configs = sorted((node, angle + sample_rng.uniform(-7., 7.), sample_rng.uniform(.105, .16))
+                                for node, angle in sample_rng.sample(slots, fruit_count))
+    print(f"[Info] Generando {len(tomato_configs)} tomates independientes...")
 
     for idx, (node_i, yaw_deg, out_dist) in enumerate(tomato_configs):
         tom_name = f"Tomato_{idx+1:02d}"
@@ -608,7 +622,15 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
         node_p = stem_nodes[node_i]
         
         progress = idx / float(len(tomato_configs) - 1)
-        if progress < 0.4:
+        color_label = None
+        if sample_rng is not None:
+            color_label, tom_color_rgb = sample_rng.choices(
+                [("red", (.86, .05, .03)), ("yellow", (.93, .54, .045)), ("green", (.25, .51, .055))],
+                weights=(55, 35, 10),
+            )[0]
+            tom_radius = sample_rng.uniform(.014, .024)
+            tom_mass = .04 * (tom_radius / .022) ** 3
+        elif progress < 0.4:
             tom_color_rgb = (0.86, 0.05, 0.03)
             tom_radius = 0.022
             tom_mass = 0.04
@@ -684,17 +706,36 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
 
         # D. FRUTO DEL TOMATE (Esfera Ovoide PBR)
         fruit_path = f"{t_path}/Fruit"
-        fruit_sphere = UsdGeom.Sphere.Define(stage, fruit_path)
-        fruit_sphere.CreateRadiusAttr().Set(tom_radius)
+        # Bake the ellipsoid into vertices: PhysX spheres and cuMotion do not
+        # support non-uniform sphere scales consistently.
+        from scipy.spatial import ConvexHull
+        points = []
+        for k in range(128):
+            z = 1.0 - 2.0 * (k + 0.5) / 128
+            theta = k * math.pi * (3.0 - math.sqrt(5.0))
+            r = math.sqrt(1.0 - z*z)
+            points.append((tom_radius*r*math.cos(theta), tom_radius*r*math.sin(theta), tom_radius*1.12*z))
+        hull = ConvexHull(points)
+        fruit_sphere = UsdGeom.Mesh.Define(stage, fruit_path)
+        fruit_sphere.CreatePointsAttr().Set(points)
+        fruit_sphere.CreateFaceVertexCountsAttr().Set([3]*len(hull.simplices))
+        fruit_sphere.CreateFaceVertexIndicesAttr().Set(hull.simplices.flatten().tolist())
+        fruit_sphere.CreateDoubleSidedAttr().Set(True)
+        fruit_sphere.CreateSubdivisionSchemeAttr().Set("none")
         fruit_sphere.CreateDisplayColorAttr().Set([tom_color])
+        if color_label is not None:
+            fruit_sphere.GetPrim().CreateAttribute("dataset:color", Sdf.ValueTypeNames.String, custom=True).Set(color_label)
 
         fruit_center_z = -tom_radius * 1.12 * 0.90
-        setup_xform(fruit_sphere, translate=Gf.Vec3d(0.0, 0.0, fruit_center_z), scale=Gf.Vec3f(1.0, 1.0, 1.12))
+        setup_xform(fruit_sphere, translate=Gf.Vec3d(0.0, 0.0, fruit_center_z))
         UsdPhysics.CollisionAPI.Apply(fruit_sphere.GetPrim())
+        UsdPhysics.MeshCollisionAPI.Apply(fruit_sphere.GetPrim()).CreateApproximationAttr().Set("convexHull")
 
-        physx_mat = UsdPhysics.MaterialAPI.Apply(fruit_sphere.GetPrim())
+        material = UsdShade.Material.Define(stage, f"{t_path}/ContactMaterial")
+        physx_mat = UsdPhysics.MaterialAPI.Apply(material.GetPrim())
         physx_mat.CreateStaticFrictionAttr().Set(1.2)
         physx_mat.CreateDynamicFrictionAttr().Set(1.2)
+        UsdShade.MaterialBindingAPI.Apply(fruit_sphere.GetPrim()).Bind(material, materialPurpose="physics")
 
         # D. CÁLIZ / ESTRELLA DE SÉPALOS CURVADOS
         calyx_path = f"{t_path}/Calyx"
@@ -750,7 +791,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
     # 7. INCLUSIÓN DE ROBOTS FRANKA RESEARCH 3 (FR3) (Front y Back Simétricos)
     # --------------------------------------------------------------------------
     if enable_robot:
-        franka_usd_url = "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Robots/FrankaRobotics/FrankaFR3/fr3.usd"
+        franka_usd_url = robot_usd_url or "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Robots/FrankaRobotics/FrankaFR3/fr3.usd"
 
         # Robot 1: Front (-X respecto a env_origin)
         r_front_path = f"{world_path}/Franka_Front"
