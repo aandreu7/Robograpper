@@ -12,6 +12,9 @@ import traceback
 
 from isaacsim import SimulationApp
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT / "simulation"))
+
 
 NUM_QUERIES = 15
 RESOLUTION = (480, 360)
@@ -358,7 +361,7 @@ def capture_batch(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=27)
-    parser.add_argument("--output", type=Path, default=Path(__file__).parent / "tomato_dataset_right_left")
+    parser.add_argument("--output", type=Path, default=PROJECT_ROOT / "data" / "datasets" / "tomato_dataset_right_left")
     parser.add_argument("--samples", type=int, default=15)
     parser.add_argument("--chunk-size", type=int, default=0)
     parser.add_argument("--position-block-size", type=int, default=20)

@@ -8,12 +8,13 @@ import sys
 import os
 import json
 import time
+from pathlib import Path
 
 try:
     project_dir
 except NameError:
-    project_dir = r"C:\Users\andre\Documents\ChatGPT\RoboGrapper"
-sys.path.insert(0, project_dir)
+    project_dir = str(Path(__file__).resolve().parents[1])
+sys.path.insert(0, str(Path(project_dir) / "simulation"))
 import harvest_env
 
 # Kit's fast importer can cache bytecode across repeated server calls.

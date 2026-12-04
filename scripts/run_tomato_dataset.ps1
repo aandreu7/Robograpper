@@ -2,12 +2,14 @@ param(
     [int]$Samples = 5000,
     [int]$ChunkSize = 100,
     [int]$FirstChunkSize = 0,
-    [string]$IsaacPython = 'C:\Users\andre\Desktop\IsaacSim\IsaacSim\python.bat'
+    [string]$IsaacPython = $env:ISAAC_SIM_PYTHON
 )
 
 $ErrorActionPreference = 'Stop'
-$capture = Join-Path $PSScriptRoot 'capture_tomato_dataset.py'
-$output = Join-Path $PSScriptRoot "tomato_dataset_${Samples}_right_left"
+$projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+if (-not $IsaacPython) { throw 'Set ISAAC_SIM_PYTHON to the Isaac Sim python.bat path or pass -IsaacPython.' }
+$capture = Join-Path $projectRoot 'data_collection\capture_tomato_dataset.py'
+$output = Join-Path $projectRoot "data\datasets\tomato_dataset_${Samples}_right_left"
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 $manifest = Join-Path $output 'manifest.json'
 $log = Join-Path $output 'capture.log'

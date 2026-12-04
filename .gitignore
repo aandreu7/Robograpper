@@ -14,3 +14,8 @@ harvest_row_captures/
 # Weights and training outputs
 model_weights/
 training_runs/
+
+# Local datasets and model artifacts
+data/datasets/
+model_weights/
+training_runs/

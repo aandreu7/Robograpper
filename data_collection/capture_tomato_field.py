@@ -1,9 +1,13 @@
 """Capture the outdoor harvest scene from the RGB-D camera and two external views."""
 
 from pathlib import Path
+import sys
 import traceback
 
 from isaacsim import SimulationApp
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT / "simulation"))
 
 
 def capture():
@@ -34,7 +38,7 @@ def capture():
         cam.AddTransformOp().Set(pose.GetInverse())
         return path
 
-    output = Path(__file__).resolve().parent / "harvest_row_captures"
+    output = PROJECT_ROOT / "data" / "datasets" / "harvest_row_captures"
     output.mkdir(exist_ok=True)
     for name, path, resolution in (
         ("01_camara_fija", fixed, (480, 360)),

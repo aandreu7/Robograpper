@@ -1,10 +1,14 @@
 """Render comparable RGB examples from the fixed harvest camera in Isaac Sim."""
 
 from pathlib import Path
+import sys
 import argparse
 import traceback
 
 from isaacsim import SimulationApp
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT / "simulation"))
 
 
 def main():
@@ -42,7 +46,7 @@ def capture():
 
     from harvest_env import TomatoHarvestEnv
 
-    output = Path(__file__).resolve().parent / "background_captures"
+    output = PROJECT_ROOT / "data" / "datasets" / "background_captures"
     output.mkdir(exist_ok=True)
     env = TomatoHarvestEnv()
     env.reset()

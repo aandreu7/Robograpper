@@ -3,6 +3,7 @@
 import ast
 import asyncio
 from pathlib import Path
+import sys
 import traceback
 
 from isaacsim import SimulationApp
@@ -19,13 +20,14 @@ if __name__ == "__main__":
     })
     try:
         import omni.timeline
+        project = Path(__file__).resolve().parents[1]
+        sys.path.insert(0, str(project / "simulation"))
         from harvest_env import TomatoHarvestEnv
 
         env = TomatoHarvestEnv(field_seed=27)
         setup = env.reset()
         omni.timeline.get_timeline_interface().set_auto_update(False)
-        project = Path(__file__).resolve().parent
-        validation = project / "validate_harvest.py"
+        validation = Path(__file__).resolve().parent / "validate_harvest.py"
         code = compile(validation.read_text(encoding="utf-8"), str(validation), "exec",
                        flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
         scope = {

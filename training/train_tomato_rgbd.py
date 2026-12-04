@@ -272,7 +272,7 @@ def train(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=Path("tomato_dataset_5000_right_left"))
+    parser.add_argument("--data", type=Path, default=Path("data/datasets/tomato_dataset_5000_right_left"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--epochs", type=int, default=12)
     parser.add_argument("--batch-size", type=int, default=4)
