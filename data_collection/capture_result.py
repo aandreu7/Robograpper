@@ -9,7 +9,7 @@ from PIL import Image
 try:
     output_path
 except NameError:
-    output_path = r"C:\Users\andre\Documents\ChatGPT\RoboGrapper\harvest_final.png"
+    output_path = "harvest_final.png"
 stage = omni.usd.get_context().get_stage()
 settings = carb.settings.get_settings()
 settings.set("/rtx/rendermode", "RayTracedLighting")

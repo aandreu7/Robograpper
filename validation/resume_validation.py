@@ -12,17 +12,17 @@ for name in targets:
     try:
         result = env._harvest_one(name)
     except Exception as error:
-        result = {"tomate": name, "veredicto": "ERROR", "detalle": str(error)}
-    report["results"] = [r for r in report["results"] if r["tomate"] != name]+[result]
+        result = {"tomato": name, "outcome": "ERROR", "detail": str(error)}
+    report["results"] = [r for r in report["results"] if r["tomato"] != name]+[result]
     for previous in report["results"]:
-        if previous["veredicto"] == "OK_CESTA" and not h.in_basket(previous["tomate"]):
-            previous["veredicto"] = "FALLO_VALIDACION_CESTA"
+        if previous["outcome"] == "IN_BASKET" and not h.in_basket(previous["tomato"]):
+            previous["outcome"] = "BASKET_VALIDATION_FAILED"
     report["complete"] = len(report["results"]) == len(report["setup"]["targets"])
-    report["passed"] = report["complete"] and all(r["veredicto"] == "OK_CESTA" for r in report["results"])
+    report["passed"] = report["complete"] and all(r["outcome"] == "IN_BASKET" for r in report["results"])
     report["resumed_after_approach_failure"] = True
     with open(report_path, "w", encoding="utf-8") as stream:
         json.dump(report, stream, ensure_ascii=False, indent=2)
     print(result)
-    if result["veredicto"] != "OK_CESTA":
+    if result["outcome"] != "IN_BASKET":
         break
     await __import__("omni.kit.app", fromlist=["get_app"]).get_app().next_update_async()

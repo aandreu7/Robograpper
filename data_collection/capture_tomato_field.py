@@ -39,11 +39,11 @@ def capture():
         return path
 
     output = PROJECT_ROOT / "data" / "datasets" / "harvest_row_captures"
-    output.mkdir(exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
     for name, path, resolution in (
-        ("01_camara_fija", fixed, (480, 360)),
-        ("02_campo", camera("/World/FieldWide", (-3.7, -3.6, 4.6), (2.2, 4.7, .5), 30., 16/9), (1280, 720)),
-        ("03_hilera", camera("/World/FieldRow", (-1.95, -2.3, 1.75), (.22, 1.2, .57), 25., 16/9), (1280, 720)),
+        ("01_fixed_camera", fixed, (480, 360)),
+        ("02_field", camera("/World/FieldWide", (-3.7, -3.6, 4.6), (2.2, 4.7, .5), 30., 16/9), (1280, 720)),
+        ("03_row", camera("/World/FieldRow", (-1.95, -2.3, 1.75), (.22, 1.2, .57), 25., 16/9), (1280, 720)),
     ):
         product = rep.create.render_product(path, resolution, force_new=True, name="TomatoFieldPreview")
         annotator = rep.AnnotatorRegistry.get_annotator("rgb")

@@ -1,0 +1,9 @@
+seed,plant,policy,fruit_count,fruit_at_rest_in_basket
+27,reference,visual,10,7
+27,reference,privileged,10,9
+10149,randomized,visual,8,7
+10149,randomized,privileged,8,0
+11012,randomized,visual,10,9
+11012,randomized,privileged,10,0
+17891,randomized,visual,12,12
+17891,randomized,privileged,12,1

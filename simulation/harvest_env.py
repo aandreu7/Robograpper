@@ -1,22 +1,6 @@
-"""
-===============================================================================
-ENTORNO DE COSECHA DE TOMATES (ISAAC SIM 6.2 NATIVO)
-===============================================================================
-Orquesta el pipeline de cumotion_harvest sobre el escenario procedural:
+"""Set up a Franka harvest scene and run the privileged reference controller.
 
-  reset()       -> escena + setup del harvester
-  harvest_all() -> por tomate: approach -> catch -> catch_plan -> finish,
-                   con reintento ante estancamiento y salto ante inalcanzable
-  estado final  -> posiciones de todos los frutos + veredicto por tomate
-
-Uso:
-  python harvest_env.py            # standalone (abre Isaac Sim solo)
-  python harvest_env.py --field    # entorno de cultivo exterior
-  # o desde Script Editor / extension con el stage ya abierto
-
-Solo num_robots=1 en esta version (el trasero dual queda pendiente de validar
-con el pipeline cuMotion).
-===============================================================================
+Run standalone for an interactive scene or use reset() in a headless application.
 """
 
 import os
@@ -27,8 +11,9 @@ import numpy as np
 
 try:
     script_dir = os.path.dirname(os.path.abspath(__file__))
-except Exception:
-    script_dir = r"c:\Users\andre\Desktop\IsaacSim\IsaacSim_scripts"
+except NameError:
+    # Script Editor sessions without __file__ may provide the simulation directory.
+    script_dir = os.environ.get("ROBOGRAPPER_SIMULATION_DIR", os.path.join(os.getcwd(), "simulation"))
 
 log_file_path = os.path.join(script_dir, "harvest_log.txt")
 
@@ -37,7 +22,7 @@ class LoggerTee:
     def __init__(self, filepath):
         self.terminal = sys.stdout
         self.log_file = open(filepath, "w", encoding="utf-8")
-        self.log_file.write(f"=== INICIO LOG DE COSECHA ({time.strftime('%Y-%m-%d %H:%M:%S')}) ===\n")
+        self.log_file.write(f"=== HARVEST LOG START ({time.strftime('%Y-%m-%d %H:%M:%S')}) ===\n")
         self.log_file.flush()
 
     def write(self, message):
@@ -62,9 +47,7 @@ simulation_app = None
 if __name__ == "__main__":
     try:
         import omni.kit.app
-        # Importar omni.kit.app no implica que este proceso sea ya un Kit.
-        # En el python.bat externo, get_app() puede lanzar si no existe la
-        # interfaz IApp en este proceso; en ese caso hay que crear SimulationApp.
+        # Importing Kit does not guarantee a running application in external Python.
         try:
             _kit_app = omni.kit.app.get_app()
             _already_running = _kit_app is not None and _kit_app.is_running()
@@ -75,8 +58,7 @@ if __name__ == "__main__":
     if not _already_running:
         from isaacsim import SimulationApp
         simulation_app = SimulationApp({"headless": False, "extra_args": [
-            # Isaac Sim documenta una pantalla negra del viewport en Windows
-            # con el backend RTX; Vulkan evita ese fallo en el arranque GUI.
+            # Vulkan avoids a black viewport on some Windows RTX configurations.
             "--vulkan",
             "--/exts/isaacsim.physics.newton/auto_switch_on_startup=false",
             "--/exts/isaacsim.core.simulation_manager/default_engine=physx",
@@ -92,10 +74,6 @@ import importlib.util
 def _load_script_module(module_name, file_basename):
     if module_name in sys.modules:
         del sys.modules[module_name]
-    try:
-        script_dir = os.path.dirname(os.path.abspath(__file__))
-    except Exception:
-        script_dir = r"c:\Users\andre\Desktop\IsaacSim\IsaacSim_scripts"
     file_path = os.path.join(script_dir, file_basename)
     spec = importlib.util.spec_from_file_location(module_name, file_path)
     mod = importlib.util.module_from_spec(spec)
@@ -113,13 +91,13 @@ from isaacsim.storage.native import get_assets_root_path
 
 
 class TomatoHarvestEnv:
-    """Entorno de cosecha 6.2: Panda + cuMotion + servo de yemas."""
+    """Panda harvest environment with cuMotion planning and fingertip servo control."""
 
     def __init__(self, env_origin=np.array([0.0, 0.0, 0.0]), num_robots=1, env_idx=0,
                  robot_distance_x=0.55, field_seed=None, separate_field_fruits=False,
                  plant_sample=None, field_slot=None):
         if num_robots != 1:
-            raise ValueError("num_robots=2 pendiente de validar con cuMotion (usa 1).")
+            raise ValueError("Only single-robot harvesting is supported.")
         self.env_origin = np.array(env_origin, dtype=float)
         self.num_robots = num_robots
         self.env_idx = env_idx
@@ -132,8 +110,8 @@ class TomatoHarvestEnv:
         self.stage = None
         self.report = []
 
-    def reset(self):
-        print(f"[TomatoHarvestEnv {self.env_idx}] Generando escena + harvester cuMotion...")
+    def reset(self, *, basket_drop=None):
+        print(f"[TomatoHarvestEnv {self.env_idx}] Creating the scene and cuMotion controller...")
         self._ensure_physx()
         from isaacsim.core.experimental.utils import stage as stage_utils
         try:
@@ -148,14 +126,14 @@ class TomatoHarvestEnv:
             env_origin=gf_origin, env_idx=self.env_idx, num_robots=self.num_robots, plant_sample=self.plant_sample,
             robot_usd_url=root + "/Isaac/Robots_Multiphysics/FrankaRobotics/FrankaPanda/franka/franka.usda")
         self._anchor_field_plant()
-        info = cumotion_harvest.setup(env_idx=self.env_idx)
+        info = cumotion_harvest.setup(env_idx=self.env_idx, basket_drop=basket_drop)
         self._add_wrist_camera()
         self._add_overview_camera()
         if self.field_seed is not None:
             self._add_overview_camera(opposite=True)
         self._add_field()
-        print(f"[TomatoHarvestEnv] {len(info['targets'])} tomates | tool={info['tool']} "
-              f"| offset palma-yemas={info['pads_offset_mm']} mm")
+        print(f"[TomatoHarvestEnv] {len(info['targets'])} fruit | tool={info['tool']} "
+              f"| palm-to-pad offset={info['pads_offset_mm']} mm")
         return info
 
     def _add_wrist_camera(self):
@@ -286,14 +264,14 @@ class TomatoHarvestEnv:
         if SimulationManager.get_active_physics_engine() != "physx":
             omni.timeline.get_timeline_interface().stop()
             if not SimulationManager.switch_physics_engine("physx"):
-                raise RuntimeError("La cosecha requiere PhysX para las uniones rompibles")
+                raise RuntimeError("Harvesting requires PhysX breakable joints")
 
     def _harvest_one(self, name, max_retries=1):
         cumotion_harvest.prepare_target(name)
         r = cumotion_harvest.approach(name)
         if r.get("unreachable"):
-            print(f"[{name}] fuera de alcance ({r['dist_m']} m) -> se marca y se salta.")
-            return {"tomate": name, "veredicto": "INALCANZABLE", "detalle": r}
+            print(f"[{name}] out of reach ({r['dist_m']} m) -> skipping.")
+            return {"tomato": name, "outcome": "UNREACHABLE", "detail": r}
         print(f"[{name}] {r['sector']} | standoff {r['standoff_err_mm']} mm")
         retries = 0
         while True:
@@ -307,17 +285,17 @@ class TomatoHarvestEnv:
                 break
             if retries >= max_retries or c.get("it", 0) >= 35:
                 cumotion_harvest.abort_home()
-                return {"tomate": name, "veredicto": "FALLO_CATCH",
-                        "detalle": {"rmpflow": c, "plan": p}}
+                return {"tomato": name, "outcome": "ALIGNMENT_FAILED",
+                        "detail": {"rmpflow": c, "plan": p}}
             retries += 1
-            print(f"[{name}] reintento {retries}/{max_retries} tras pull-back...")
+            print(f"[{name}] retry {retries}/{max_retries} after retreat...")
             cumotion_harvest.pull_back()
         f = cumotion_harvest.finish()
-        ok = bool(f.get("en_cesta"))
-        print(f"[{name}] agarre={f.get('agarre')} en_cesta={ok} fruto={f.get('fruta')}")
-        return {"tomate": name,
-                "veredicto": "OK_CESTA" if ok else ("AGARRE_SIN_CESTA" if f.get("agarre") else "FALLO_AGARRE"),
-                "detalle": f}
+        ok = bool(f.get("in_basket"))
+        print(f"[{name}] grasped={f.get('grasped')} in_basket={ok} fruit={f.get('fruit')}")
+        return {"tomato": name,
+                "outcome": "IN_BASKET" if ok else ("GRASP_WITHOUT_DEPOSIT" if f.get("grasped") else "GRASP_FAILED"),
+                "detail": f}
 
     def harvest_all(self):
         targets = [t["name"] for t in cumotion_harvest._S["targets"]]
@@ -331,27 +309,27 @@ class TomatoHarvestEnv:
                     cumotion_harvest.abort_home()
                 except Exception:
                     pass
-                self.report.append({"tomate": name, "veredicto": "ERROR", "detalle": str(e)})
+                self.report.append({"tomato": name, "outcome": "ERROR", "detail": str(e)})
             for previous in self.report:
-                if previous["veredicto"] == "OK_CESTA" and not cumotion_harvest.in_basket(previous["tomate"]):
-                    previous["veredicto"] = "FALLO_VALIDACION_CESTA"
+                if previous["outcome"] == "IN_BASKET" and not cumotion_harvest.in_basket(previous["tomato"]):
+                    previous["outcome"] = "BASKET_VALIDATION_FAILED"
             with open(os.path.join(script_dir, "harvest_report.json"), "w", encoding="utf-8") as stream:
                 json.dump(self.report, stream, ensure_ascii=False, indent=2)
-        print("\n===== RESUMEN =====")
+        print("\n===== SUMMARY =====")
         for r in self.report:
-            print(f"  {r['tomate']}: {r['veredicto']}")
+            print(f"  {r['tomato']}: {r['outcome']}")
         try:
-            print("Posiciones finales:", cumotion_harvest.final_positions())
+            print("Final positions:", cumotion_harvest.final_positions())
         except Exception as e:
-            print(f"(sin posiciones finales: {e})")
+            print(f"(final positions unavailable: {e})")
         return self.report
 
     def close(self):
         if self.simulation_app is not None:
-            print("[TomatoHarvestEnv] Cerrando SimulationApp...")
+            print("[TomatoHarvestEnv] Closing SimulationApp...")
             self.simulation_app.close()
         else:
-            print("[TomatoHarvestEnv] Ejecución en GUI completada.")
+            print("[TomatoHarvestEnv] GUI execution complete.")
 
 
 def main():
@@ -360,7 +338,7 @@ def main():
     # Physics is stepped explicitly; Kit updates here only draw the new state.
     omni.timeline.get_timeline_interface().set_auto_update(False)
     cumotion_harvest._S["render_updates"] = False
-    print("Escena lista; cosecha automática desactivada. Brazo en pose inicial.")
+    print("Scene ready. Automatic harvesting disabled; arm at home.")
     if simulation_app is not None:
         while simulation_app.is_running():
             simulation_app.update()
@@ -371,7 +349,7 @@ async def main_async():
     """Script Editor entry point; reuse the running Kit application."""
     env = TomatoHarvestEnv()
     await env.reset_async()
-    print("Escena lista; cosecha automática desactivada. Brazo en pose inicial.")
+    print("Scene ready. Automatic harvesting disabled; arm at home.")
 
 
 if __name__ == "__main__":

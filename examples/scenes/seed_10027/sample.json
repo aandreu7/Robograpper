@@ -1,0 +1,231 @@
+{
+  "scene_seed": 10027,
+  "query_count": 15,
+  "field_slot": [
+    2,
+    3
+  ],
+  "setup_origin_world_m": [
+    2.48,
+    1.7399999999999998,
+    0.0
+  ],
+  "fruit_count": 11,
+  "visible_counts": {
+    "right": 11,
+    "left": 11
+  },
+  "tomatoes": [
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_02/Fruit",
+      "color": "red",
+      "center_world_m": [
+        2.343858571083471,
+        1.7268094735082282,
+        0.29103686895499836
+      ],
+      "diameters_local_m": [
+        0.04236537963151932,
+        0.042294248938560486,
+        0.047531452029943466
+      ],
+      "diameter_equivalent_m": 0.0439971461892128,
+      "visible_in": [
+        "right",
+        "left"
+      ]
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_01/Fruit",
+      "color": "red",
+      "center_world_m": [
+        2.42602742776373,
+        1.8292019871420364,
+        0.2988515588122397
+      ],
+      "diameters_local_m": [
+        0.038209524005651474,
+        0.03814537078142166,
+        0.042868830263614655
+      ],
+      "diameter_equivalent_m": 0.039681222289800644,
+      "visible_in": [
+        "right",
+        "left"
+      ]
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_03/Fruit",
+      "color": "yellow",
+      "center_world_m": [
+        2.447264186172373,
+        1.5969528899530618,
+        0.2955112980098062
+      ],
+      "diameters_local_m": [
+        0.033364187926054,
+        0.03330816701054573,
+        0.03743264451622963
+      ],
+      "diameter_equivalent_m": 0.034649256616830826,
+      "visible_in": [
+        "right",
+        "left"
+      ]
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_05/Fruit",
+      "color": "yellow",
+      "center_world_m": [
+        2.373277663668251,
+        1.7111683786233183,
+        0.49793487983915413
+      ],
+      "diameters_local_m": [
+        0.03640659153461456,
+        0.0363454669713974,
+        0.040846046060323715
+      ],
+      "diameter_equivalent_m": 0.037808846682310104,
+      "visible_in": [
+        "right",
+        "left"
+      ]
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_04/Fruit",
+      "color": "yellow",
+      "center_world_m": [
+        2.425326846529836,
+        1.8079156947606048,
+        0.49576622860774755
+      ],
+      "diameters_local_m": [
+        0.045770175755023956,
+        0.04569332301616669,
+        0.051351431757211685
+      ],
+      "diameter_equivalent_m": 0.047533079981803894,
+      "visible_in": [
+        "right",
+        "left"
+      ]
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_06/Fruit",
+      "color": "red",
+      "center_world_m": [
+        2.457708198699822,
+        1.613559990353396,
+        0.4975703135720824
+      ],
+      "diameters_local_m": [
+        0.03798665106296539,
+        0.03792287036776543,
+        0.042618777602910995
+      ],
+      "diameter_equivalent_m": 0.03944976255297661,
+      "visible_in": [
+        "right",
+        "left"
+      ]
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_08/Fruit",
+      "color": "yellow",
+      "center_world_m": [
+        2.3589644728196957,
+        1.727091563647887,
+        0.6991070651272795
+      ],
+      "diameters_local_m": [
+        0.03769148141145706,
+        0.03762819617986679,
+        0.042287614196538925
+      ],
+      "diameter_equivalent_m": 0.03914322331547737,
+      "visible_in": [
+        "right",
+        "left"
+      ]
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_07/Fruit",
+      "color": "red",
+      "center_world_m": [
+        2.3740654220702475,
+        1.8546228988754416,
+        0.697601423663812
+      ],
+      "diameters_local_m": [
+        0.03029724955558777,
+        0.03024638071656227,
+        0.033991724252700806
+      ],
+      "diameter_equivalent_m": 0.031464193016290665,
+      "visible_in": [
+        "right",
+        "left"
+      ]
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_10/Fruit",
+      "color": "yellow",
+      "center_world_m": [
+        2.339401921718371,
+        1.71342992747757,
+        0.7920629992170424
+      ],
+      "diameters_local_m": [
+        0.04673382267355919,
+        0.046655356884002686,
+        0.0524325892329216
+      ],
+      "diameter_equivalent_m": 0.048533845692873,
+      "visible_in": [
+        "right",
+        "left"
+      ]
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_09/Fruit",
+      "color": "yellow",
+      "center_world_m": [
+        2.4044736621900955,
+        1.8489598043742095,
+        0.7965252789808358
+      ],
+      "diameters_local_m": [
+        0.04159452021121979,
+        0.041524678468704224,
+        0.04666659235954285
+      ],
+      "diameter_equivalent_m": 0.04319659620523453,
+      "visible_in": [
+        "right",
+        "left"
+      ]
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_11/Fruit",
+      "color": "yellow",
+      "center_world_m": [
+        2.3383082165503315,
+        1.7596213330920232,
+        0.8488246708316178
+      ],
+      "diameters_local_m": [
+        0.03423409163951874,
+        0.03417661041021347,
+        0.03840862959623337
+      ],
+      "diameter_equivalent_m": 0.03555266931653023,
+      "visible_in": [
+        "right",
+        "left"
+      ]
+    }
+  ],
+  "training_bytes": 1585304,
+  "stored_bytes": 2870247
+}

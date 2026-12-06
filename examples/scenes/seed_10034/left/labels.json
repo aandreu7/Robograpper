@@ -1,0 +1,410 @@
+{
+  "scene_seed": 10034,
+  "image_size_wh": [
+    480,
+    360
+  ],
+  "camera_path": "/World/Env_0/FixedOppositeRGBD",
+  "query_count": 15,
+  "focal_length_usd": 46.89687728881836,
+  "plant_bounds_uv_px": [
+    146.10194332618,
+    14.000939160741524,
+    333.8971792001143,
+    346.0000061742709
+  ],
+  "camera_coordinates": "X right, Y down, Z forward; meters",
+  "camera_intrinsics": [
+    [
+      937.9375457763672,
+      0.0,
+      240.0
+    ],
+    [
+      0.0,
+      937.9375457763672,
+      180.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "pixel_coordinates": "image top-left corner at (0,0); first pixel center at (0.5,0.5)",
+  "world_from_camera": [
+    [
+      -0.7948604970446502,
+      0.3124734191764984,
+      -0.520151086268288,
+      2.1899999999999995
+    ],
+    [
+      0.6067922133959297,
+      0.40932096984212696,
+      -0.6813659467639758,
+      5.889999999999998
+    ],
+    [
+      -2.7755575615628914e-17,
+      -0.8572145040511441,
+      -0.514959507189013,
+      1.5499999999999987
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "depth_definition": "distance along the optical axis in meters",
+  "visible_fraction_method": "visible instance pixels / projected unoccluded convex silhouette, approx.",
+  "tomatoes": [
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_04/Fruit",
+      "instance_id": 164,
+      "harvest_target": true,
+      "color": "yellow",
+      "center_camera_m": [
+        -0.06015984969567678,
+        0.1257375797195821,
+        2.0215728808894844
+      ],
+      "diameters_local_m": [
+        0.033074863255023956,
+        0.033019328489899635,
+        0.03710804134607315
+      ],
+      "diameter_equivalent_m": 0.034348789932822366,
+      "center_uv_px": [
+        212.08798044767454,
+        238.33774188846195
+      ],
+      "visible_pixels": 61,
+      "visible_fraction_estimate": 0.2772727272727273
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_06/Fruit",
+      "instance_id": 192,
+      "harvest_target": true,
+      "color": "yellow",
+      "center_camera_m": [
+        -0.04627708136070097,
+        0.03565626285988932,
+        1.9834753284598676
+      ],
+      "diameters_local_m": [
+        0.038914378732442856,
+        0.03884903900325298,
+        0.04365963116288185
+      ],
+      "diameter_equivalent_m": 0.04041322244682436,
+      "center_uv_px": [
+        218.1166866588392,
+        196.8609849583205
+      ],
+      "visible_pixels": 202,
+      "visible_fraction_estimate": 0.6352201257861635
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_08/Fruit",
+      "instance_id": 90,
+      "harvest_target": true,
+      "color": "green",
+      "center_camera_m": [
+        -0.042692218101358925,
+        -0.052146604447845135,
+        1.927299634231228
+      ],
+      "diameters_local_m": [
+        0.032850876450538635,
+        0.03279571980237961,
+        0.036856744438409805
+      ],
+      "diameter_equivalent_m": 0.03411617759275866,
+      "center_uv_px": [
+        219.22345152848513,
+        154.62239014231307
+      ],
+      "visible_pixels": 141,
+      "visible_fraction_estimate": 0.5899581589958159
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_11/Fruit",
+      "instance_id": 30,
+      "harvest_target": true,
+      "color": "yellow",
+      "center_camera_m": [
+        -0.025212104440250904,
+        -0.14862836401584123,
+        1.8975091657615373
+      ],
+      "diameters_local_m": [
+        0.030093095265328884,
+        0.030042567290365696,
+        0.033762674778699875
+      ],
+      "diameter_equivalent_m": 0.031252175129555804,
+      "center_uv_px": [
+        227.53767318269797,
+        106.53309639122251
+      ],
+      "visible_pixels": 76,
+      "visible_fraction_estimate": 0.37438423645320196
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_14/Fruit",
+      "instance_id": 79,
+      "harvest_target": true,
+      "color": "green",
+      "center_camera_m": [
+        -0.007372139602171757,
+        -0.23159823844633465,
+        1.8480059955702268
+      ],
+      "diameters_local_m": [
+        0.0360106136649847,
+        0.03595015034079552,
+        0.04040178284049034
+      ],
+      "diameter_equivalent_m": 0.0373976162695101,
+      "center_uv_px": [
+        236.25834194144585,
+        62.4545570224422
+      ],
+      "visible_pixels": 97,
+      "visible_fraction_estimate": 0.3265993265993266
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_07/Fruit",
+      "instance_id": 133,
+      "harvest_target": true,
+      "color": "red",
+      "center_camera_m": [
+        0.06790990081244042,
+        -0.03925088720569425,
+        1.9168944852283687
+      ],
+      "diameters_local_m": [
+        0.041581690311431885,
+        0.04151187278330326,
+        0.04665219783782959
+      ],
+      "diameter_equivalent_m": 0.043183269934965796,
+      "center_uv_px": [
+        273.2283525216301,
+        160.7945188955625
+      ],
+      "visible_pixels": 326,
+      "visible_fraction_estimate": 0.8907103825136612
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_03/Fruit",
+      "instance_id": 74,
+      "harvest_target": true,
+      "color": "yellow",
+      "center_camera_m": [
+        0.07777802050577232,
+        0.20014973036576422,
+        1.90504440057276
+      ],
+      "diameters_local_m": [
+        0.04297909513115883,
+        0.04290693253278732,
+        0.04822000488638878
+      ],
+      "diameter_equivalent_m": 0.0446344987266626,
+      "center_uv_px": [
+        278.29355664707606,
+        278.5425572394141
+      ],
+      "visible_pixels": 368,
+      "visible_fraction_estimate": 0.9108910891089109
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_02/Fruit",
+      "instance_id": 231,
+      "harvest_target": true,
+      "color": "yellow",
+      "center_camera_m": [
+        0.10099863361913264,
+        0.22017934579548748,
+        2.0724395441619827
+      ],
+      "diameters_local_m": [
+        0.03442795388400555,
+        0.03437014855444431,
+        0.03862613067030907
+      ],
+      "diameter_equivalent_m": 0.03575399779742001,
+      "center_uv_px": [
+        285.7096134892568,
+        279.64800942339303
+      ],
+      "visible_pixels": 12,
+      "visible_fraction_estimate": 0.0547945205479452
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_05/Fruit",
+      "instance_id": 80,
+      "harvest_target": true,
+      "color": "red",
+      "center_camera_m": [
+        0.10204318792409484,
+        0.11049797439284981,
+        1.8529082691134917
+      ],
+      "diameters_local_m": [
+        0.02912178821861744,
+        0.029072891920804977,
+        0.03267292678356171
+      ],
+      "diameter_equivalent_m": 0.03024345738454211,
+      "center_uv_px": [
+        291.6540072922843,
+        235.93379912156968
+      ],
+      "visible_pixels": 175,
+      "visible_fraction_estimate": 0.8578431372549019
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_13/Fruit",
+      "instance_id": 132,
+      "harvest_target": true,
+      "color": "red",
+      "center_camera_m": [
+        0.11319834715303889,
+        -0.21399039905197492,
+        1.8208367939864125
+      ],
+      "diameters_local_m": [
+        0.036901768296957016,
+        0.03683981113135815,
+        0.04140160605311394
+      ],
+      "diameter_equivalent_m": 0.03832309600036236,
+      "center_uv_px": [
+        298.30999256238385,
+        69.77066458158767
+      ],
+      "visible_pixels": 263,
+      "visible_fraction_estimate": 0.796969696969697
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_01/Fruit",
+      "instance_id": 244,
+      "harvest_target": true,
+      "color": "red",
+      "center_camera_m": [
+        0.12476719689837079,
+        0.30418038218598564,
+        1.9316984066082163
+      ],
+      "diameters_local_m": [
+        0.03574828617274761,
+        0.035688264295458794,
+        0.04010746255517006
+      ],
+      "diameter_equivalent_m": 0.03712518385027944,
+      "center_uv_px": [
+        300.58080187462167,
+        327.69500257640647
+      ],
+      "visible_pixels": 246,
+      "visible_fraction_estimate": 0.8913043478260869
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_10/Fruit",
+      "instance_id": 103,
+      "harvest_target": true,
+      "color": "yellow",
+      "center_camera_m": [
+        0.12195930500392471,
+        -0.13523276158506903,
+        1.8834718339141503
+      ],
+      "diameters_local_m": [
+        0.03035033494234085,
+        0.03029937483370304,
+        0.034051280468702316
+      ],
+      "diameter_equivalent_m": 0.031519322071440786,
+      "center_uv_px": [
+        300.7336988853461,
+        112.65634121744893
+      ],
+      "visible_pixels": 95,
+      "visible_fraction_estimate": 0.46116504854368934
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_12/Fruit",
+      "instance_id": 219,
+      "harvest_target": true,
+      "color": "yellow",
+      "center_camera_m": [
+        0.12013989153795945,
+        -0.15686413583794545,
+        1.7207665119148823
+      ],
+      "diameters_local_m": [
+        0.041374560445547104,
+        0.04130508936941624,
+        0.04641981050372124
+      ],
+      "diameter_equivalent_m": 0.04296816173820592,
+      "center_uv_px": [
+        305.4846048192543,
+        94.49812535900224
+      ],
+      "visible_pixels": 306,
+      "visible_fraction_estimate": 0.6681222707423581
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_15/Fruit",
+      "instance_id": 237,
+      "harvest_target": true,
+      "color": "red",
+      "center_camera_m": [
+        0.124878599140962,
+        -0.23967905563632041,
+        1.763893849745111
+      ],
+      "diameters_local_m": [
+        0.037905581295490265,
+        0.03784193657338619,
+        0.04252782091498375
+      ],
+      "diameter_equivalent_m": 0.039365570369115345,
+      "center_uv_px": [
+        306.4032741058597,
+        52.552429813158696
+      ],
+      "visible_pixels": 338,
+      "visible_fraction_estimate": 0.9234972677595629
+    },
+    {
+      "id": "/World/Env_0/Pot/Plant/Tomatoes/Tomato_09/Fruit",
+      "instance_id": 65,
+      "harvest_target": true,
+      "color": "red",
+      "center_camera_m": [
+        0.14877965860738818,
+        -0.05034964393299224,
+        1.752115068624235
+      ],
+      "diameters_local_m": [
+        0.042291972786188126,
+        0.042220963165163994,
+        0.04744909331202507
+      ],
+      "diameter_equivalent_m": 0.043920910318055825,
+      "center_uv_px": [
+        319.64432836322294,
+        153.0469634632469
+      ],
+      "visible_pixels": 425,
+      "visible_fraction_estimate": 0.9139784946236559
+    }
+  ]
+}

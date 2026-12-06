@@ -1,28 +1,4 @@
-"""
-===============================================================================
-GENERADOR BOTÁNICO DE PLANTA DE TOMATE CON TOMATES SEPARADOS Y ELEVADOS
-===============================================================================
-Este script genera una tomatera procedural fotorrealista y anatómicamente correcta
-con físicas PhysX en NVIDIA Isaac Sim para pruebas de manipulación robótica.
-
-CARACTERÍSTICAS DE DISTRIBUCIÓN:
-1. Tomates Separados e Independientes (Sin Racimos Apretados):
-   - Cada tomate nace de su propio pedúnculo/pedicelo en nudos independientes del tallo.
-   - Distribución radial en espiral dorada (137.5°) para evitar colisiones entre frutos.
-2. Mayor Altura (Especial para Manipulación Robótica):
-   - Los frutos se ubican en la mitad/tercio superior del tallo (nudos 6 a 13),
-     a alturas entre Z = 0.50m y Z = 0.85m sobre el suelo.
-3. Conexión Orgánica y Físicas PhysX:
-   - Tallo cónico y curvado en S.
-   - Pecíolos y folíolos articulados.
-   - Cáliz envuelto en la parte superior del fruto.
-   - Uniones de desprendimiento en la zona de absición (PhysX FixedJoint = 5.0 N).
-   - Gradiente de maduración (maduros abajo, verdes arriba).
-
-INSTRUCCIONES DE EJECUCIÓN:
-- Ejecutar directamente desde Isaac Sim (Script Editor o VS Code Extension).
-===============================================================================
-"""
+"""Build a procedural tomato plant, breakable fruit stems, a Franka arm and a harvest basket in Isaac Sim."""
 
 import math
 import os
@@ -30,58 +6,55 @@ import random
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, PhysxSchema
 
 # ==============================================================================
-# PARAMETERS - CONFIGURACIÓN GENERAL Y BOTÁNICA (MODIFICABLE POR EL USUARIO)
+# Botanical and scene parameters
 # ==============================================================================
 
-# --- Escena y Suelo ---
-ground_size = 10.0          # Tamaño del plano de suelo en metros (10.0m x 10.0m = 100 m²)
-gravity_magnitude = 9.81    # Magnitud de la gravedad (m/s²)
+# Ground
+ground_size = 10.0          # Ground-plane side length (m)
+gravity_magnitude = 9.81    # Gravitational acceleration (m/s²)
 
-# --- Maceta ---
-pot_radius = 0.15           # Radio de la maceta (m)
-pot_height = 0.20           # Altura de la maceta (m)
-pot_mass = 2.0              # Masa de la maceta (kg)
+# Pot
+pot_radius = 0.15           # Radius (m)
+pot_height = 0.20           # Height (m)
+pot_mass = 2.0              # Mass (kg)
 
 
 def create_procedural_leaf_mesh(stage, leaf_path, scale_f, color_leaf):
-    """
-    Crea una malla 3D (UsdGeom.Mesh) botánicamente realista con silueta lanceolada,
-    bordes lobulados y curvatura orgánica 3D para cada folíolo de tomate.
-    """
+    """Build a lobed leaflet mesh with a curved midrib."""
     leaf_mesh = UsdGeom.Mesh.Define(stage, leaf_path)
     
     length = 0.075 * scale_f
     width = 0.038 * scale_f
     curl = 0.008 * scale_f
     
-    # Vértices 3D que forman la curvatura parabólica y los lóbulos lanceolados de una hoja de tomate
+    # Midrib curvature and lobes of the leaflet blade
     points = [
-        # Nervio central (Spine / Midrib)
+        # Midrib
         Gf.Vec3f(0.0, 0.0, 0.0),                   # 0: Base
-        Gf.Vec3f(0.0, length * 0.35, -curl * 0.5),  # 1: Centro-inferior
-        Gf.Vec3f(0.0, length * 0.70, -curl * 0.8),  # 2: Centro-superior
-        Gf.Vec3f(0.0, length * 1.0,  -curl * 0.3),  # 3: Ápice (Punta)
+        Gf.Vec3f(0.0, length * 0.35, -curl * 0.5),  # Lower midrib
+        Gf.Vec3f(0.0, length * 0.70, -curl * 0.8),  # Upper midrib
+        Gf.Vec3f(0.0, length * 1.0,  -curl * 0.3),  # Apex
         
-        # Borde Izquierdo
-        Gf.Vec3f(-width * 0.4, length * 0.20,  curl * 0.3),  # 4: Lóbulo base izq
-        Gf.Vec3f(-width * 0.5, length * 0.45,  curl * 0.6),  # 5: Ancho máximo izq
-        Gf.Vec3f(-width * 0.35, length * 0.75, curl * 0.4),  # 6: Lóbulo sup izq
+        # Left margin
+        Gf.Vec3f(-width * 0.4, length * 0.20,  curl * 0.3),  # Basal lobe
+        Gf.Vec3f(-width * 0.5, length * 0.45,  curl * 0.6),  # Widest point
+        Gf.Vec3f(-width * 0.35, length * 0.75, curl * 0.4),  # Upper lobe
         
-        # Borde Derecho
-        Gf.Vec3f(width * 0.4, length * 0.20,   curl * 0.3),  # 7: Lóbulo base der
-        Gf.Vec3f(width * 0.5, length * 0.45,   curl * 0.6),  # 8: Ancho máximo der
-        Gf.Vec3f(width * 0.35, length * 0.75,  curl * 0.4),  # 9: Lóbulo sup der
+        # Right margin
+        Gf.Vec3f(width * 0.4, length * 0.20,   curl * 0.3),  # Basal lobe
+        Gf.Vec3f(width * 0.5, length * 0.45,   curl * 0.6),  # Widest point
+        Gf.Vec3f(width * 0.35, length * 0.75,  curl * 0.4),  # Upper lobe
     ]
     
-    # 8 Caras poligonales construyendo la lámina foliar orgánica de doble cara
+    # Eight polygon faces form the curved blade.
     faceVertexCounts = [3, 4, 3, 3, 3, 4, 3, 3]
     faceVertexIndices = [
-        # Lado Izquierdo
+        # Left side
         0, 4, 1,
         1, 4, 5, 2,
         2, 5, 6,
         2, 6, 3,
-        # Lado Derecho
+        # Right side
         0, 1, 7,
         1, 8, 7,
         1, 2, 8,
@@ -104,53 +77,53 @@ def create_procedural_leaf_mesh(stage, leaf_path, scale_f, color_leaf):
 
 
 # ==============================================================================
-# PARAMETERS - CONFIGURACIÓN GENERAL Y BOTÁNICA (MODIFICABLE POR EL USUARIO)
+# Plant structure and materials
 # ==============================================================================
-# --- Planta y Tutor ---
-plant_height = 0.70         # Altura total de la planta (m)
-plant_mass = 0.60           # Masa total de la estructura vegetal (kg)
-stem_radius_base = 0.011    # Radio del tallo en la base (11 mm)
-stem_radius_top = 0.0035    # Radio del tallo en el ápice (3.5 mm)
-num_stem_segments = 14      # Número de segmentos para curvatura orgánica del tallo
-enable_secondary_branches = True  # Habilitado: genera ramas secundarias con hojas orgánicas 3D (Mesh)
+# Plant and support stake
+plant_height = 0.70         # Total height (m)
+plant_mass = 0.60           # Total plant mass (kg)
+stem_radius_base = 0.011    # Stem radius at the base (m)
+stem_radius_top = 0.0035    # Stem radius at the tip (m)
+num_stem_segments = 14      # Number of tapered stem segments
+enable_secondary_branches = True  # Generate secondary branches with compound leaves
 
-# --- Tomates Individuales Elevados ---
-num_tomatoes = 8            # Número de tomates independientes
+# Individual fruit
+num_tomatoes = 8            # Number of fruit
 
-# --- Físicas de Desprendimiento (PhysX Breakable Joint) ---
-stem_break_force = 18.0      # Fuerza de desprendimiento en Newtons (PhysX breakForce)
-stem_break_torque = 1.2      # Torque de desprendimiento en N·m (PhysX breakTorque)
+# Breakable PhysX joints
+stem_break_force = 18.0      # Breaking force (N)
+stem_break_torque = 1.2      # Breaking torque (N m)
 
-# --- Robots Franka Research 3 (FR3) ---
-enable_robot = True         # Habilitar la inclusión de robots Franka en la escena
-num_robots = 1              # Número de robots por entorno (1 o 2)
-robot_distance_x = 0.70     # Distancia simétrica X al centro de la planta (70 cm)
+# Franka robots
+enable_robot = True         # Add robots to the scene
+num_robots = 1              # Robots per environment (one or two)
+robot_distance_x = 0.70     # Symmetric robot offset along X (m)
 
-# --- Cesta Agrícola de Recolección (Equidistante) ---
-enable_basket = True        # Habilitar la inclusión de la cesta agrícola de cosecha
-basket_pos_x = -0.25        # Dentro del espacio util del robot frontal
-basket_pos_y = 0.40         # Fuera de la planta y alejada del limite de alcance
-basket_pos_z = 0.0          # Posición Z apoyada en el suelo
+# Harvest basket
+enable_basket = True        # Include the harvest basket
+basket_pos_x = -0.25        # Within reach of the front robot
+basket_pos_y = 0.40         # Clear of the canopy and the reach boundary
+basket_pos_z = 0.0          # Rest on the ground
 
-# --- Generación Procedural y Exportación ---
-random_seed = 42            # Semilla aleatoria para reproducibilidad exacta
-output_usd_path = "tomato_plant.usd" # Ruta del archivo USD a guardar
+# Procedural generation and export
+random_seed = 42            # Default random seed
+output_usd_path = "tomato_plant.usd" # Optional USD export path
 
-# --- Paleta de Colores Orgánica PBR (RGB 0.0 - 1.0) ---
-color_pot_rgb = (0.58, 0.28, 0.14)        # Terracota
-color_stem_rgb = (0.16, 0.42, 0.12)       # Verde tallo vegetal
-color_leaf_rgb = (0.18, 0.52, 0.15)       # Verde hoja silvestre
-color_calyx_rgb = (0.20, 0.56, 0.16)      # Verde sépalo y pedicelo
-color_wood_rgb = (0.45, 0.32, 0.18)       # Tutor de madera agrícola
-color_ring_rgb = (0.12, 0.16, 0.12)       # Anillas de sujeción (plástico oscuro)
+# Material palette (RGB, 0 to 1)
+color_pot_rgb = (0.58, 0.28, 0.14)        # Terracotta
+color_stem_rgb = (0.16, 0.42, 0.12)       # Stem green
+color_leaf_rgb = (0.18, 0.52, 0.15)       # Leaf green
+color_calyx_rgb = (0.20, 0.56, 0.16)      # Sepal and pedicel green
+color_wood_rgb = (0.45, 0.32, 0.18)       # Wooden stake
+color_ring_rgb = (0.12, 0.16, 0.12)       # Dark plastic support rings
 
 
 # ==============================================================================
-# AUXILIARES MATEMÁTICOS Y DE TRANSFORMACIÓN USD
+# Geometry and USD transforms
 # ==============================================================================
 
 def get_rotation_between(v1, v2):
-    """Calcula el cuaternión Gf.Quatf para orientar el vector v1 hacia el vector v2."""
+    """Return the quaternion that rotates v1 onto v2."""
     v1 = v1.GetNormalized()
     v2 = v2.GetNormalized()
     dot = Gf.Dot(v1, v2)
@@ -167,7 +140,7 @@ def get_rotation_between(v1, v2):
 
 
 def setup_segment_xform(prim_or_gprim, p0, p1):
-    """Orienta y posiciona un cilindro primario para que se extienda exactamente entre p0 y p1."""
+    """Orient a cylinder to span p0 and p1."""
     mid = (p0 + p1) * 0.5
     dir_vec = p1 - p0
     length = dir_vec.GetLength()
@@ -187,7 +160,7 @@ def setup_segment_xform(prim_or_gprim, p0, p1):
 
 
 def setup_xform(prim_or_gprim, translate=None, rotate_xyz=None, scale=None):
-    """Configura transformaciones estándar de forma limpia."""
+    """Set standard USD transform operations."""
     xformable = UsdGeom.Xformable(prim_or_gprim)
     xformable.ClearXformOpOrder()
     if translate is not None:
@@ -199,28 +172,25 @@ def setup_xform(prim_or_gprim, translate=None, rotate_xyz=None, scale=None):
 
 
 def create_procedural_harvest_basket(stage, basket_path, position):
-    """
-    Crea una caja agrícola de recolección HUECA con paredes trapezoidales inclinadas,
-    borde superior reforzado (rim) y asas laterales de transporte.
-    """
+    """Build an open tapered basket with a reinforced rim and two handles."""
     if stage.GetPrimAtPath(basket_path).IsValid():
         stage.RemovePrim(basket_path)
 
-    print(f"[Info] Generando cesta agrícola de cosecha en {position}...")
+    print(f"[Info] Creating harvest basket at {position}...")
     basket_xform = UsdGeom.Xform.Define(stage, basket_path)
     setup_xform(basket_xform, translate=Gf.Vec3d(*position))
 
-    color_basket = Gf.Vec3f(0.12, 0.42, 0.82)  # Azul agrícola vibrante
-    color_handle = Gf.Vec3f(0.08, 0.28, 0.58)  # Azul oscuro para borde y asas
+    color_basket = Gf.Vec3f(0.12, 0.42, 0.82)  # Basket blue
+    color_handle = Gf.Vec3f(0.08, 0.28, 0.58)  # Dark rim and handles
 
-    b_base_w = 0.28   # Ancho base (28 cm)
-    b_base_d = 0.28   # Profundidad base (28 cm)
-    b_top_w = 0.36    # Ancho boca superior (36 cm, forma trapezoidal)
-    b_top_d = 0.36    # Profundidad boca superior (36 cm)
-    h_size = 0.22     # Altura de paredes (22 cm)
-    wall_t = 0.014    # Grosor de pared (1.4 cm)
+    b_base_w = 0.28   # Base width (m)
+    b_base_d = 0.28   # Base depth (m)
+    b_top_w = 0.36    # Top opening width (m)
+    b_top_d = 0.36    # Top opening depth (m)
+    h_size = 0.22     # Wall height (m)
+    wall_t = 0.014    # Wall thickness (m)
 
-    # 1. Base del fondo (Floor plate)
+    # Floor plate
     floor_path = f"{basket_path}/Floor"
     floor_cube = UsdGeom.Cube.Define(stage, floor_path)
     floor_cube.CreateSizeAttr().Set(1.0)
@@ -228,10 +198,10 @@ def create_procedural_harvest_basket(stage, basket_path, position):
     setup_xform(floor_cube, translate=Gf.Vec3d(0.0, 0.0, wall_t / 2.0), scale=Gf.Vec3f(b_base_w, b_base_d, wall_t))
     UsdPhysics.CollisionAPI.Apply(floor_cube.GetPrim())
 
-    # 2. Paredes Inclinadas Trapezoidales (Norte +Y, Sur -Y, Este +X, Oeste -X)
-    pitch_angle = 8.0 # Grados de apertura cónica hacia arriba
+    # Tapered walls: north (+Y), south (-Y), east (+X), west (-X)
+    pitch_angle = 8.0 # Outward taper in degrees
 
-    # Pared Norte (+Y)
+    # North wall
     w_north = UsdGeom.Cube.Define(stage, f"{basket_path}/Wall_North")
     w_north.CreateSizeAttr().Set(1.0)
     w_north.CreateDisplayColorAttr().Set([color_basket])
@@ -241,7 +211,7 @@ def create_procedural_harvest_basket(stage, basket_path, position):
     setup_xform(w_north, translate=pos_n, rotate_xyz=rot_n, scale=scale_n)
     UsdPhysics.CollisionAPI.Apply(w_north.GetPrim())
 
-    # Pared Sur (-Y)
+    # South wall
     w_south = UsdGeom.Cube.Define(stage, f"{basket_path}/Wall_South")
     w_south.CreateSizeAttr().Set(1.0)
     w_south.CreateDisplayColorAttr().Set([color_basket])
@@ -251,7 +221,7 @@ def create_procedural_harvest_basket(stage, basket_path, position):
     setup_xform(w_south, translate=pos_s, rotate_xyz=rot_s, scale=scale_s)
     UsdPhysics.CollisionAPI.Apply(w_south.GetPrim())
 
-    # Pared Este (+X)
+    # East wall
     w_east = UsdGeom.Cube.Define(stage, f"{basket_path}/Wall_East")
     w_east.CreateSizeAttr().Set(1.0)
     w_east.CreateDisplayColorAttr().Set([color_basket])
@@ -261,7 +231,7 @@ def create_procedural_harvest_basket(stage, basket_path, position):
     setup_xform(w_east, translate=pos_e, rotate_xyz=rot_e, scale=scale_e)
     UsdPhysics.CollisionAPI.Apply(w_east.GetPrim())
 
-    # Pared Oeste (-X)
+    # West wall
     w_west = UsdGeom.Cube.Define(stage, f"{basket_path}/Wall_West")
     w_west.CreateSizeAttr().Set(1.0)
     w_west.CreateDisplayColorAttr().Set([color_basket])
@@ -271,8 +241,8 @@ def create_procedural_harvest_basket(stage, basket_path, position):
     setup_xform(w_west, translate=pos_w, rotate_xyz=rot_w, scale=scale_w)
     UsdPhysics.CollisionAPI.Apply(w_west.GetPrim())
 
-    # 3. Borde Reforzado Superior Perimetral HUECO (4 tiras de labio sin tapa superior)
-    rim_t = 0.02 # Grosor del labio perimetral
+    # Four rim strips leave the top open.
+    rim_t = 0.02 # Rim thickness
     rim_z = h_size - 0.008
     
     rim_n = UsdGeom.Cube.Define(stage, f"{basket_path}/TopRim_North")
@@ -299,7 +269,7 @@ def create_procedural_harvest_basket(stage, basket_path, position):
     setup_xform(rim_w, translate=Gf.Vec3d(-b_top_w / 2.0, 0.0, rim_z), scale=Gf.Vec3f(rim_t, b_top_d + 0.03, 0.016))
     UsdPhysics.CollisionAPI.Apply(rim_w.GetPrim())
 
-    # 4. Asas Laterales de Transporte (Handles)
+    # Side handles
     for s_side, offset_y in [("Left", (b_top_d / 2.0) + 0.025), ("Right", -(b_top_d / 2.0) - 0.025)]:
         handle = UsdGeom.Cylinder.Define(stage, f"{basket_path}/Handle_{s_side}")
         handle.CreateRadiusAttr().Set(0.009)
@@ -310,7 +280,7 @@ def create_procedural_harvest_basket(stage, basket_path, position):
 
 
 # ==============================================================================
-# GENERACIÓN BOTÁNICA PRINCIPAL
+# Procedural plant assembly
 # ==============================================================================
 
 def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_robots=1,
@@ -319,12 +289,12 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
 
     import isaacsim.core.experimental.utils.app as app_utils
 
-    # Detener la simulación limpiamente antes de modificar o borrar la escena USD
+    # Stop physics before modifying the stage.
     app_utils.stop()
     app_utils.update_app(steps=2)
 
     # --------------------------------------------------------------------------
-    # 1. INICIALIZACIÓN DE ESCENA Y PLANO DE SUELO
+    # Scene and ground plane
     # --------------------------------------------------------------------------
     stage = None
     try:
@@ -334,7 +304,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
         pass
 
     if stage is None or not stage:
-        print("[Info] Creando un nuevo stage USD en memoria...")
+        print("[Info] Creating an in-memory USD stage...")
         stage = Usd.Stage.CreateInMemory()
 
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
@@ -344,19 +314,19 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
     if not stage.GetPrimAtPath(world_path).IsValid():
         UsdGeom.Xform.Define(stage, world_path)
 
-    # Limpiar ejecuciones previas en este scope
+    # Remove prior instances in this environment.
     for name in ["Pot", "Plant", "Franka", "Franka_Front", "Franka_Back", "HarvestBasket"]:
         if stage.GetPrimAtPath(f"{world_path}/{name}").IsValid():
             stage.RemovePrim(f"{world_path}/{name}")
 
-    # Escena Física PhysX
+    # PhysX scene
     physics_scene_path = "/World/PhysicsScene"
     if not stage.GetPrimAtPath(physics_scene_path).IsValid():
         scene = UsdPhysics.Scene.Define(stage, physics_scene_path)
         scene.CreateGravityDirectionAttr().Set(Gf.Vec3f(0.0, 0.0, -1.0))
         scene.CreateGravityMagnitudeAttr().Set(gravity_magnitude)
 
-    # Plano de suelo estático (GroundPlane con textura visual de rejilla y físicas PhysX)
+    # Static ground with grid material and collision
     ground_path = "/World/GroundPlane"
     if not stage.GetPrimAtPath(ground_path).IsValid():
         try:
@@ -370,7 +340,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
                 position=Gf.Vec3f(0.0, 0.0, 0.0),
                 color=Gf.Vec3f(0.5, 0.5, 0.5)
             )
-            print("[Éxito] Plano de suelo (GroundPlane) con rejilla de Isaac Sim añadido correctamente.")
+            print("[Scene] Added Isaac Sim grid ground plane.")
         except Exception:
             ground = UsdGeom.Plane.Define(stage, ground_path)
             ground.CreateAxisAttr().Set("Z")
@@ -378,7 +348,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
             UsdPhysics.CollisionAPI.Apply(ground.GetPrim())
 
     # --------------------------------------------------------------------------
-    # 2. CONTENEDORES Y MACETA DINÁMICA (Anclada a env_origin)
+    # Plant container and pot anchored at env_origin
     # --------------------------------------------------------------------------
     pot_path = f"{world_path}/Pot" # Semantic Containers: gathers pot+plant in a single element. Does not have geometry.
     pot_mesh_path = f"{pot_path}/PotMesh" # Pot 3D geometry.
@@ -399,10 +369,10 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
     UsdGeom.Xform.Define(stage, tomatoes_path)
     UsdGeom.Xform.Define(stage, joints_path)
 
-    # Offset relativo local respecto al centro de Pot (se coloca en la boca de la maceta)
+    # Local offset from the pot centre to its opening
     setup_xform(plant_xform, translate=Gf.Vec3d(0.0, 0.0, pot_height))
 
-    # Planta como cuerpo rígido dinámico
+    # Dynamic plant body
     plant_prim = plant_xform.GetPrim()
     UsdPhysics.RigidBodyAPI.Apply(plant_prim)
     plant_mass_api = UsdPhysics.MassAPI.Apply(plant_prim)
@@ -416,7 +386,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
     color_ring = Gf.Vec3f(*color_ring_rgb)
 
     # --------------------------------------------------------------------------
-    # MACETA AGRÍCOLA DE TERRACOTA (Cuerpo principal, labio superior y tierra fértil)
+    # Terracotta pot, rim and soil
     # --------------------------------------------------------------------------
     pot_cyl = UsdGeom.Cylinder.Define(stage, pot_mesh_path)
     pot_cyl.CreateHeightAttr().Set(pot_height)
@@ -428,7 +398,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
     pot_prim = pot_cyl.GetPrim()
     UsdPhysics.CollisionAPI.Apply(pot_prim)
 
-    # Labio superior prominente de la maceta (Rim)
+    # Raised pot rim
     pot_rim = UsdGeom.Cylinder.Define(stage, f"{pot_path}/PotRim")
     pot_rim.CreateHeightAttr().Set(pot_height * 0.15)
     pot_rim.CreateRadiusAttr().Set(pot_radius * 1.08)
@@ -436,7 +406,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
     pot_rim.CreateDisplayColorAttr().Set([color_pot])
     setup_xform(pot_rim, translate=Gf.Vec3d(0.0, 0.0, pot_height * 0.925))
 
-    # Capa de tierra agrícola oscura fértil
+    # Soil surface
     soil_cyl = UsdGeom.Cylinder.Define(stage, f"{pot_path}/Soil")
     soil_cyl.CreateHeightAttr().Set(0.015)
     soil_cyl.CreateRadiusAttr().Set(pot_radius * 0.97)
@@ -444,7 +414,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
     soil_cyl.CreateDisplayColorAttr().Set([Gf.Vec3f(0.15, 0.10, 0.06)])
     setup_xform(soil_cyl, translate=Gf.Vec3d(0.0, 0.0, pot_height * 0.98))
 
-    # Anclaje maceta - planta
+    # Pot-to-plant anchor
     pot_plant_joint = UsdPhysics.FixedJoint.Define(stage, f"{joints_path}/PotPlantJoint")
     pot_plant_joint.CreateBody0Rel().SetTargets([Sdf.Path(pot_mesh_path)])
     pot_plant_joint.CreateBody1Rel().SetTargets([Sdf.Path(plant_path)])
@@ -455,9 +425,9 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
     PhysxSchema.PhysxJointAPI.Apply(pot_plant_joint.GetPrim())
 
     # --------------------------------------------------------------------------
-    # 3. TALLO PRINCIPAL ORGÁNICO SEGMENTADO (Curvado y Cónico)
+    # Segmented tapered stem
     # --------------------------------------------------------------------------
-    print("[Info] Generando tallo principal orgánico...")
+    print("[Info] Generating the main stem...")
     stem_nodes = []
     stem_tangents = []
     
@@ -489,7 +459,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
         current_pos = next_pos
 
     # --------------------------------------------------------------------------
-    # 4. TUTOR DE MADERA AGRÍCOLA Y ANILLAS DE SUJECIÓN
+    # Wooden support stake and rings
     # --------------------------------------------------------------------------
     stake_path = f"{plant_path}/SupportStake"
     stake_cyl = UsdGeom.Cylinder.Define(stage, stake_path)
@@ -513,10 +483,10 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
         setup_xform(ring_cyl, translate=Gf.Vec3d(ring_p[0] - 0.012, ring_p[1] + 0.007, ring_p[2]))
 
     # --------------------------------------------------------------------------
-    # 5. HOJAS COMPUESTAS BOTÁNICAS CON FOLÍOLOS (RAMAS SECUNDARIAS)
+    # Compound leaves on secondary branches
     # --------------------------------------------------------------------------
     if enable_secondary_branches:
-        print("[Info] Generando hojas compuestas distribuidas...")
+        print("[Info] Generating compound leaves...")
         leaf_node_indices = [1, 2, 4, 5, 7, 8, 10, 11, 12]
 
         for l_idx, node_i in enumerate(leaf_node_indices):
@@ -535,7 +505,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
             
             petiole_end = n_pos + Gf.Vec3d(dir_x, dir_y, dir_z) * petiole_len
             
-            # Deformidad y curvatura orgánica 3D (2 segmentos con ondulación sin decaer hacia el suelo)
+            # Two curved segments per petiole
             petiole_mid = (n_pos + petiole_end) * 0.5 + Gf.Vec3d(
                 random.uniform(-0.015, 0.015),
                 random.uniform(-0.015, 0.015),
@@ -546,7 +516,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
             leaf_xform = UsdGeom.Xform.Define(stage, leaf_group_path)
             setup_xform(leaf_xform, translate=n_pos)
 
-            # Segmento 1 del pecíolo (relativo al nodo)
+            # First petiole segment, relative to the node
             p_cyl1_path = f"{leaf_group_path}/Petiole_Seg1"
             p_cyl1 = UsdGeom.Cylinder.Define(stage, p_cyl1_path)
             p_cyl1.CreateRadiusAttr().Set(0.0038)
@@ -554,7 +524,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
             h_pet1 = setup_segment_xform(p_cyl1, Gf.Vec3d(0, 0, 0), petiole_mid - n_pos)
             p_cyl1.CreateHeightAttr().Set(h_pet1)
 
-            # Segmento 2 del pecíolo (relativo al nodo)
+            # Second petiole segment
             p_cyl2_path = f"{leaf_group_path}/Petiole_Seg2"
             p_cyl2 = UsdGeom.Cylinder.Define(stage, p_cyl2_path)
             p_cyl2.CreateRadiusAttr().Set(0.0030)
@@ -581,30 +551,30 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
                 mesh_col = UsdPhysics.MeshCollisionAPI.Apply(lf_mesh.GetPrim())
                 mesh_col.CreateApproximationAttr().Set("convexHull")
     else:
-        print("[Info] Ramas secundarias (hojas sin tomates) desactivadas.")
+        print("[Info] Secondary branches disabled.")
 
     # --------------------------------------------------------------------------
-    # 6. TOMATES INDIVIDUALES ELEVADOS Y SEPARADOS EN SECTORES ALCANZABLES (FRONTAL Y LATERALES)
+    # Separate fruit distributed around reachable sectors
     # --------------------------------------------------------------------------
     
     tomato_configs = [
         # (node_index, yaw_degrees, out_distance)
-        (5,  180.0, 0.11),  # Tomato 01: Frontal (-X)
-        (6,  125.0, 0.12),  # Tomato 02: Lateral Norte (+Y)
-        (7,  235.0, 0.12),  # Tomato 03: Lateral Sur (-Y)
-        (8,  165.0, 0.10),  # Tomato 04: Frontal (-X)
-        (9,  115.0, 0.13),  # Tomato 05: Lateral Norte (+Y)
-        (10, 245.0, 0.13),  # Tomato 06: Lateral Sur (-Y)
-        (11, 195.0, 0.11),  # Tomato 07: Frontal (-X)
-        (12, 135.0, 0.10),  # Tomato 08: Lateral Norte (+Y)
-        (13, 225.0, 0.10),  # Tomato 09: Lateral Sur (-Y)
-        (14, 180.0, 0.12),  # Tomato 10: Frontal (-X)
+        (5,  180.0, 0.11),  # Tomato 01: Front (-X)
+        (6,  125.0, 0.12),  # Tomato 02: North side (+Y)
+        (7,  235.0, 0.12),  # Tomato 03: South side (-Y)
+        (8,  165.0, 0.10),  # Tomato 04: Front (-X)
+        (9,  115.0, 0.13),  # Tomato 05: North side (+Y)
+        (10, 245.0, 0.13),  # Tomato 06: South side (-Y)
+        (11, 195.0, 0.11),  # Tomato 07: Front (-X)
+        (12, 135.0, 0.10),  # Tomato 08: North side (+Y)
+        (13, 225.0, 0.10),  # Tomato 09: South side (-Y)
+        (14, 180.0, 0.12),  # Tomato 10: Front (-X)
     ]
     sample_rng = None
     if plant_sample is not None:
         sample_seed, fruit_count = plant_sample
         if not 6 <= fruit_count <= 15:
-            raise ValueError("El lote requiere entre 6 y 15 tomates.")
+            raise ValueError("Randomized plants require between 6 and 15 fruit.")
         sample_rng = random.Random(sample_seed)
         # Space pedicels on alternating height bands and angular sectors.
         slots = [(node, base + (node % 2) * 12.)
@@ -613,7 +583,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
                  if node != 14 or base == 180.]
         tomato_configs = sorted((node, angle + sample_rng.uniform(-7., 7.), sample_rng.uniform(.105, .16))
                                 for node, angle in sample_rng.sample(slots, fruit_count))
-    print(f"[Info] Generando {len(tomato_configs)} tomates independientes...")
+    print(f"[Info] Generating {len(tomato_configs)} individual fruit...")
 
     for idx, (node_i, yaw_deg, out_dist) in enumerate(tomato_configs):
         tom_name = f"Tomato_{idx+1:02d}"
@@ -651,14 +621,14 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
         pedicel_start = node_p
         pedicel_end = pedicel_start + dir_out * out_dist + Gf.Vec3d(0.0, 0.0, -0.015)
         
-        # Deformidad orgánica 3D en la rama del tomate (Punto medio sinusal)
+        # Curved fruit branch with a sinusoidal midpoint
         pedicel_mid = (pedicel_start + pedicel_end) * 0.5 + Gf.Vec3d(
             random.uniform(-0.012, 0.012),
             random.uniform(-0.012, 0.012),
             random.uniform(0.006, 0.016)
         )
 
-        # A. CILINDROS SEGMENTADOS DEL PEDICELO (Deformidad Curva)
+        # Segmented pedicel
         pedicel_path1 = f"{pedicels_path}/Pedicel_{idx+1:02d}_Seg1"
         ped_cyl1 = UsdGeom.Cylinder.Define(stage, pedicel_path1)
         ped_cyl1.CreateRadiusAttr().Set(0.0028)
@@ -675,7 +645,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
         ped_cyl2.CreateHeightAttr().Set(h_ped2)
         UsdPhysics.CollisionAPI.Apply(ped_cyl2.GetPrim())
 
-        # B. CONTENEDOR PRINCIPAL DEL TOMATE (RIGID BODY)
+        # Main fruit rigid body
         tom_xform = UsdGeom.Xform.Define(stage, t_path)
         setup_xform(tom_xform, translate=pedicel_end)
         
@@ -688,7 +658,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
         physx_rb.CreateLinearDampingAttr().Set(2.0)
         physx_rb.CreateAngularDampingAttr().Set(10.0)
 
-        # C. HOJAS / FOLÍOLOS EN LA RAMA DEL PEDICELO (PERMANECEN EN LA PLANTA)
+        # Leaflets on the pedicel stay attached to the plant.
         ped_leaf_positions = [
             (pedicel_mid, 0.65, 35.0),
             (pedicel_mid, 0.65, -35.0),
@@ -704,7 +674,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
             mesh_col = UsdPhysics.MeshCollisionAPI.Apply(p_lf_mesh.GetPrim())
             mesh_col.CreateApproximationAttr().Set("convexHull")
 
-        # D. FRUTO DEL TOMATE (Esfera Ovoide PBR)
+        # Ovoid fruit mesh
         fruit_path = f"{t_path}/Fruit"
         # Bake the ellipsoid into vertices: PhysX spheres and cuMotion do not
         # support non-uniform sphere scales consistently.
@@ -737,7 +707,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
         physx_mat.CreateDynamicFrictionAttr().Set(1.2)
         UsdShade.MaterialBindingAPI.Apply(fruit_sphere.GetPrim()).Bind(material, materialPurpose="physics")
 
-        # D. CÁLIZ / ESTRELLA DE SÉPALOS CURVADOS
+        # Calyx and curved sepals
         calyx_path = f"{t_path}/Calyx"
         UsdGeom.Xform.Define(stage, calyx_path)
 
@@ -761,7 +731,7 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
 
             setup_xform(sepal_cube, translate=s_pos, rotate_xyz=s_rot, scale=s_scale)
 
-        # E. ZONA DE ABSICIÓN (PhysX Breakable Spherical Joint con elasticidad en la punta del pedicelo)
+        # Breakable spherical joint at the abscission zone
         joint_name = f"TomatoJoint_{idx+1:02d}"
         j_path = f"{joints_path}/{joint_name}"
 
@@ -785,58 +755,58 @@ def create_procedural_tomato_plant(env_origin=Gf.Vec3d(0, 0, 0), env_idx=0, num_
         tom_drive_api.CreateStiffnessAttr().Set(10.0)
         tom_drive_api.CreateDampingAttr().Set(15.0)
 
-    print(f"[Éxito] {len(tomato_configs)} tomates independientes generados en la parte alta de la planta.")
+    print(f"[Scene] Generated {len(tomato_configs)} individual fruit.")
 
     # --------------------------------------------------------------------------
-    # 7. INCLUSIÓN DE ROBOTS FRANKA RESEARCH 3 (FR3) (Front y Back Simétricos)
+    # Front and rear robot mounts
     # --------------------------------------------------------------------------
     if enable_robot:
         franka_usd_url = robot_usd_url or "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Robots/FrankaRobotics/FrankaFR3/fr3.usd"
 
-        # Robot 1: Front (-X respecto a env_origin)
+        # Front robot (-X relative to env_origin)
         r_front_path = f"{world_path}/Franka_Front"
         if stage.GetPrimAtPath(r_front_path).IsValid():
             stage.RemovePrim(r_front_path)
 
         pos_front = env_origin + Gf.Vec3d(-robot_distance_x, 0.0, 0.0)
-        print(f"[Info] Añadiendo Robot Frontal Franka FR3 en {pos_front}...")
+        print(f"[Info] Adding front Franka robot at {pos_front}...")
         r_front_prim = stage.DefinePrim(r_front_path, "Xform")
         setup_xform(r_front_prim, translate=pos_front, rotate_xyz=Gf.Vec3f(0, 0, 0))
         r_front_prim.GetReferences().AddReference(franka_usd_url)
         UsdPhysics.ArticulationRootAPI.Apply(r_front_prim)
 
-        # Limpiar Robot Back si existía o no es necesario
+        # Remove an unused rear mount.
         r_back_path = f"{world_path}/Franka_Back"
         if stage.GetPrimAtPath(r_back_path).IsValid():
             stage.RemovePrim(r_back_path)
 
         if num_robots > 1:
-            # Robot 2: Back (+X respecto a env_origin)
+            # Rear robot (+X relative to env_origin)
             pos_back = env_origin + Gf.Vec3d(+robot_distance_x, 0.0, 0.0)
-            print(f"[Info] Añadiendo Robot Trasero Franka FR3 en {pos_back}...")
+            print(f"[Info] Adding rear Franka robot at {pos_back}...")
             r_back_prim = stage.DefinePrim(r_back_path, "Xform")
             setup_xform(r_back_prim, translate=pos_back, rotate_xyz=Gf.Vec3f(0, 0, 180))
             r_back_prim.GetReferences().AddReference(franka_usd_url)
             UsdPhysics.ArticulationRootAPI.Apply(r_back_prim)
 
     # --------------------------------------------------------------------------
-    # 8. INCLUSIÓN DE LA CESTA AGRÍCOLA DE RECOLECCIÓN HUECA (Relativa a env_origin)
+    # Open harvest basket, relative to env_origin
     # --------------------------------------------------------------------------
     if enable_basket:
         basket_path = f"{world_path}/HarvestBasket"
         abs_basket_pos = env_origin + Gf.Vec3d(basket_pos_x, basket_pos_y, basket_pos_z)
         create_procedural_harvest_basket(stage, basket_path, (abs_basket_pos[0], abs_basket_pos[1], abs_basket_pos[2]))
-        print(f"[Éxito] Cesta agrícola de cosecha generada en {basket_path} ({abs_basket_pos})")
+        print(f"[Scene] Created harvest basket at {basket_path} ({abs_basket_pos})")
 
     # --------------------------------------------------------------------------
-    # 9. CONSOLIDAR Y GUARDAR ESCENA USD
+    # Finalize and optionally export the USD stage
     # --------------------------------------------------------------------------
     if output_usd_path:
         try:
             stage.Export(output_usd_path)
-            print(f"[Éxito] Escena de tomatera procedural guardada en: {os.path.abspath(output_usd_path)}")
+            print(f"[Export] Saved plant scene to: {os.path.abspath(output_usd_path)}")
         except Exception as e:
-            print(f"[Aviso] No se pudo exportar directamente a archivo: {e}")
+            print(f"[Warning] Could not export scene: {e}")
 
     return stage
 

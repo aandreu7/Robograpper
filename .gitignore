@@ -15,7 +15,8 @@ harvest_row_captures/
 model_weights/
 training_runs/
 
-# Local datasets and model artifacts
-data/datasets/
-model_weights/
-training_runs/
+# Local captures and dataset archives. Curated examples live under examples/.
+/data/
+/tomato_dataset*.zip
+/.venv/
+!examples/scenes/**/rgb.png

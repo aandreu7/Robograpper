@@ -47,7 +47,7 @@ def capture():
     from harvest_env import TomatoHarvestEnv
 
     output = PROJECT_ROOT / "data" / "datasets" / "background_captures"
-    output.mkdir(exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
     env = TomatoHarvestEnv()
     env.reset()
     omni.timeline.get_timeline_interface().set_auto_update(False)
@@ -106,8 +106,8 @@ def capture():
     annotator = rep.AnnotatorRegistry.get_annotator("rgb")
     annotator.attach(product)
     for name, build in (
-        ("00_blanco", None), ("01_invernadero", greenhouse),
-        ("02_cultivo", field), ("03_taller", workshop),
+        ("00_plain", None), ("01_greenhouse", greenhouse),
+        ("02_field", field), ("03_workshop", workshop),
     ):
         group = "Variant"
         if build is not None:
@@ -121,7 +121,7 @@ def capture():
             if previous is None or np.abs(rgb.astype(float) - previous).mean() > 3:
                 break
         else:
-            raise RuntimeError(f"No se recibió una captura nueva para {name}")
+            raise RuntimeError(f"No fresh capture for {name}")
         path = output / f"{name}.png"
         Image.fromarray(rgb).save(path)
         previous = rgb.copy()

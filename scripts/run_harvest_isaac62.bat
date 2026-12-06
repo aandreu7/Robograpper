@@ -1,6 +1,9 @@
 @echo off
 setlocal
-if not defined ISAAC_SIM_ROOT set "ISAAC_SIM_ROOT=C:\Users\andre\Desktop\IsaacSim\IsaacSim"
+if not defined ISAAC_SIM_ROOT (
+  echo Set ISAAC_SIM_ROOT to the Isaac Sim installation directory.
+  exit /b 1
+)
 set "SCRIPT_DIR=%~dp0..\simulation"
 if not exist "%ISAAC_SIM_ROOT%\python.bat" (
   echo ERROR: Isaac Sim python.bat not found at "%ISAAC_SIM_ROOT%\python.bat".

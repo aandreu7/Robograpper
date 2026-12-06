@@ -45,8 +45,8 @@ for name in names:
     try:
         result = env._harvest_one(name)
     except Exception as error:
-        result = {"tomate": name, "veredicto": "ERROR", "detalle": str(error)}
-        if globals().get("continue_after_drop") and str(error) == "TRANSPORT: fruto perdido antes de soltar":
+        result = {"tomato": name, "outcome": "ERROR", "detail": str(error)}
+        if globals().get("continue_after_drop") and str(error) == "TRANSPORT: fruit lost before release":
             try:
                 h.abort_home()
             except Exception as recovery_error:
@@ -58,22 +58,22 @@ for name in names:
             report["results"].append(result)
             break
     report["results"].append(result)
-    attempted = {r["tomate"] for r in report["results"]}
+    attempted = {r["tomato"] for r in report["results"]}
     displacements = {n: float(__import__("numpy").linalg.norm(h._fruit_live(n)[0]-p))
                      for n,p in initial_positions.items() if n not in attempted}
     result["other_fruit_displacement_m"] = displacements
     if max(displacements.values(), default=0.) > 0.03:
-        result["danos_otros_frutos"] = True
-        if result["veredicto"] == "OK_CESTA":
-            result["veredicto"] = "DANOS_OTROS_FRUTOS"
+        result["other_fruit_disturbed"] = True
+        if result["outcome"] == "IN_BASKET":
+            result["outcome"] = "OTHER_FRUIT_DISTURBED"
     for old in report["results"]:
-        if old["veredicto"] == "OK_CESTA" and not h.in_basket(old["tomate"]):
-            old["veredicto"] = "FALLO_VALIDACION_CESTA"
+        if old["outcome"] == "IN_BASKET" and not h.in_basket(old["tomato"]):
+            old["outcome"] = "BASKET_VALIDATION_FAILED"
     with open(report_path, "w", encoding="utf-8") as stream:
         json.dump(report, stream, ensure_ascii=False, indent=2)
     await __import__("omni.kit.app", fromlist=["get_app"]).get_app().next_update_async()
 report["complete"] = len(report["results"]) == len(names)
-report["passed"] = report["complete"] and all(r["veredicto"] == "OK_CESTA" for r in report["results"])
+report["passed"] = report["complete"] and all(r["outcome"] == "IN_BASKET" for r in report["results"])
 report["elapsed_seconds"] = time.monotonic()-started
 with open(report_path, "w", encoding="utf-8") as stream:
     json.dump(report, stream, ensure_ascii=False, indent=2)

@@ -1,25 +1,7 @@
-"""
-===============================================================================
-COSECHA DE TOMATES CON CUMOTION (ISAAC SIM 6.2 NATIVO)
-===============================================================================
-Pipeline completo de recoleccion robotica con APIs vigentes en 6.2:
+"""Franka manipulation in Isaac Sim: joint planning, differential IK, grasping and basket transport.
 
-* isaacsim.core.experimental.prims.Articulation
-* isaacsim.robot_motion.experimental.motion_generation (RobotState, WorldBinding)
-* isaacsim.robot_motion.cumotion (RmpFlowController + GraphBasedMotionPlanner)
-
-Robot: Franka Panda ("franka"), tool frame "panda_hand".
-El centro de contacto de las almohadillas se calibra en coordenadas de la mano.
-
-Estrategia por tomate (lecciones de la evaluacion 6.0/6.2):
-  1. Planificacion global a seguridad y entrada cartesiana a aproximacion.
-  2. Servo fino con referencia absoluta al fruto y control PID acotado.
-  3. Cierre fisico y retirada por la trayectoria inversa registrada.
-  4. Verificacion de desplazamiento y retencion del fruto.
-  5. Transporte planificado, suelta, asentamiento y regreso a home.
-  Anti-golpes: el WorldBinding se reconstruye por tomate tratando los OTROS
-  frutos como obstaculos. La alcanzabilidad se determina mediante planificacion.
-===============================================================================
+The privileged reference tracks fruit bodies directly. The visual controller only
+shares robot kinematics, actuator commands and trajectory primitives.
 """
 
 import numpy as np
@@ -59,7 +41,7 @@ _MAX_REACH = 0.80
 _HOLD_TOL = 0.06
 
 
-# ------------------------------------------------------------------ utilidades
+# ------------------------------------------------------------------ utilities
 
 def _app():
     return omni.kit.app.get_app()
@@ -68,6 +50,8 @@ def _app():
 def _updates(n):
     for _ in range(n):
         SimulationManager.step(update_fabric=SimulationManager.is_fabric_enabled())
+        if "record_step" in _S:
+            _S["record_step"]()
         if _S.get("render_updates", False):
             _app().update()
     _S["t"] = _S.get("t", 0.0) + n * SimulationManager.get_physics_dt()
@@ -106,8 +90,8 @@ def _wp22(arr):
 
 # ------------------------------------------------------------------ setup
 
-def setup(env_idx=0, robot_name="Franka_Front"):
-    """Inicializa Articulation, world binding, RMPflow y planner."""
+def setup(env_idx=0, robot_name="Franka_Front", basket_drop=None):
+    """Initialize the articulation, world binding, RMPflow and trajectory planner."""
     _S.clear()
     stage = _stage()
     env_scope = f"/World/Env_{env_idx}"
@@ -128,7 +112,7 @@ def setup(env_idx=0, robot_name="Franka_Front"):
         if ok:
             break
     if not ok:
-        raise RuntimeError("Tensores de fisica no validos (timeline detenido?)")
+        raise RuntimeError("Physics tensors unavailable; check the timeline")
 
     dof_names = list(art.dof_names)
     finger_names = [n for n in dof_names if "finger" in n.lower()]
@@ -154,7 +138,14 @@ def setup(env_idx=0, robot_name="Franka_Front"):
     _updates(60)
 
     base_pos, base_ori = art.get_world_poses()
-    wb = _build_binding(env_scope, robot_path, art, base_pos, base_ori)
+    if basket_drop is None:
+        wb = _build_binding(env_scope, robot_path, art, base_pos, base_ori)
+    else:
+        wb = WorldBinding(world_interface=CumotionWorldInterface(device="cpu"),
+                          obstacle_strategy=ObstacleStrategy(), tracked_prims=[],
+                          tracked_collision_api=TrackableApi.PHYSICS_COLLISION)
+        wb.initialize()
+        wb.get_world_interface().update_world_to_robot_root_transforms(poses=(base_pos, base_ori))
 
     site_space = robot_cfg.robot_description.tool_frame_names()
     tool_frame = "panda_hand" if "panda_hand" in site_space else site_space[0]
@@ -173,9 +164,9 @@ def setup(env_idx=0, robot_name="Franka_Front"):
 
     q_home = art.get_dof_positions().numpy().flatten().astype(float)
 
-    # Orientacion home e offset palma->yemas (marco USD, orientacion fija).
+    # Home orientation and palm-to-pad offset in the USD frame.
     home_ori, tip_ori, pads_offset = None, None, np.zeros(3)
-    for prim in stage.Traverse():
+    for prim in (stage.Traverse() if basket_drop is None else []):
         if not prim.IsA(UsdGeom.Xformable):
             continue
         if hand_link and prim.GetName() == hand_link and home_ori is None:
@@ -187,8 +178,10 @@ def setup(env_idx=0, robot_name="Franka_Front"):
     if home_ori is None:
         home_ori = np.array([0.7071068, 0.0, 0.7071068, 0.0])
 
-    basket_pos, basket_dim = _prim_bbox_center_dims(stage.GetPrimAtPath(f"{env_scope}/HarvestBasket"))
-    stake_pos, _ = _prim_bbox_center_dims(stage.GetPrimAtPath(f"{env_scope}/Pot/Plant/SupportStake"))
+    basket_pos, basket_dim, stake_pos = basket_drop, None, None
+    if basket_drop is None:
+        basket_pos, basket_dim = _prim_bbox_center_dims(stage.GetPrimAtPath(f"{env_scope}/HarvestBasket"))
+        stake_pos, _ = _prim_bbox_center_dims(stage.GetPrimAtPath(f"{env_scope}/Pot/Plant/SupportStake"))
 
     _S.update({
         "art": art, "wb": wb, "controller": controller, "planner": planner,
@@ -203,7 +196,7 @@ def setup(env_idx=0, robot_name="Franka_Front"):
         "robot_path": robot_path,
     })
     _S["fruits"] = {}
-    for child in stage.GetPrimAtPath(f"{env_scope}/Pot/Plant/Tomatoes").GetChildren():
+    for child in (stage.GetPrimAtPath(f"{env_scope}/Pot/Plant/Tomatoes").GetChildren() if basket_drop is None else []):
         fruit = stage.GetPrimAtPath(f"{child.GetPath()}/Fruit")
         local = UsdGeom.Xformable(fruit).GetLocalTransformation().ExtractTranslation()
         _, dims = _prim_bbox_center_dims(fruit)
@@ -213,10 +206,15 @@ def setup(env_idx=0, robot_name="Franka_Front"):
     _S["hand_body"] = RigidPrim(f"{robot_path}/{hand_link}")
     art.set_dof_max_efforts([20.0]*len(finger_idx), dof_indices=finger_idx)
     art.set_dof_gains(stiffnesses=[4000.0]*len(finger_idx), dampings=[80.0]*len(finger_idx), dof_indices=finger_idx)
-    _S["targets"] = _list_targets(env_idx)
+    _S["targets"] = _list_targets(env_idx) if basket_drop is None else []
     _grip(True)
     _updates(10)
-    _calibrate_offset()
+    if basket_drop is None:
+        _calibrate_offset()
+    else:
+        # Panda CAD: finger frame at 58.4 mm, pad centre another 30 mm.
+        _S["pads_local"] = np.array([0., 0., .0884])
+        _S["encoder_servo"] = True
     return {
         "dofs": dof_names, "fingers": finger_names, "tool": tool_frame,
         "targets": _S["targets"], "basket": [round(float(v), 3) for v in basket_pos],
@@ -225,7 +223,7 @@ def setup(env_idx=0, robot_name="Franka_Front"):
 
 
 def _build_binding(env_scope, robot_path, art, base_pos, base_ori, exclude_sub=()):
-    """WorldBinding tratando los OTROS tomates como obstaculos."""
+    """WorldBinding tratando los OTROS fruit como obstaculos."""
     stage = _stage()
     for prim in stage.Traverse():
         if "CumotionDebug" in prim.GetPath().pathString:
@@ -267,7 +265,7 @@ def _build_binding(env_scope, robot_path, art, base_pos, base_ori, exclude_sub=(
 
 
 def prepare_target(name):
-    """Reconstruye binding+controladores tratando los OTROS tomates como obstaculos."""
+    """Reconstruye binding+controladores tratando los OTROS fruit como obstaculos."""
     S = _S
     env_scope = f"/World/Env_{S['env_idx']}"
     base_pos, base_ori = S["art"].get_world_poses()
@@ -320,14 +318,14 @@ def _fruit_authored(name):
     env_idx = _S["env_idx"]
     fruit = stage.GetPrimAtPath(f"/World/Env_{env_idx}/Pot/Plant/Tomatoes/{name}/Fruit")
     if not (fruit and fruit.IsValid()):
-        raise ValueError(f"Fruto no valido: {name}")
+        raise ValueError(f"Invalid fruit: {name}")
     pos = _xform_world_pos(fruit)
     _, dims = _prim_bbox_center_dims(fruit)
     return pos, float(np.max(dims) / 2.0)
 
 
-def _ee_tool_world():
-    """Posicion del tool frame (palma) en mundo via FK cuMotion."""
+def _tool_fk():
+    """Compute the palm pose in world coordinates with forward kinematics."""
     art, cfg = _S["art"], _S["cfg"]
     n = cfg.robot_description.num_cspace_coords()
     cnames = [cfg.robot_description.cspace_coord_name(i) for i in range(n)]
@@ -336,24 +334,28 @@ def _ee_tool_world():
     q = np.array([q_all[dnames.index(cn)] for cn in cnames], dtype=np.float64)
     fk = cfg.kinematics.pose(q, _S["tool"])
     bp, bq = art.get_world_poses()
-    return np.array(bp.numpy()[0], dtype=float) + _quat_rotate(np.array(bq.numpy()[0], dtype=float),
-                                                              np.array(fk.translation, dtype=float))
+    base = Rotation.from_quat(bq.numpy()[0][[1, 2, 3, 0]])
+    return bp.numpy()[0]+base.apply(np.array(fk.translation)), base*Rotation.from_matrix(np.array(fk.rotation.matrix()))
+
+
+def _ee_tool_world():
+    return _tool_fk()[0]
 
 
 def _pads_center():
-    """Centro de contacto de las almohadillas, leido de la fisica."""
+    """Measure the midpoint of the two physical finger pads."""
     pts = []
     for body, offset in _S["finger_bodies"]:
         p, q = body.get_world_poses()
         # Panda finger origins are at the finger bases; pad center is distal.
         pts.append(p.numpy()[0] + _quat_rotate(q.numpy()[0], np.array([0., 0., offset])))
     if len(pts) != 2:
-        raise RuntimeError("Se requieren las dos yemas fisicas para validar el agarre")
+        raise RuntimeError("Both finger pads are required for grasp validation")
     return np.mean(pts, axis=0)
 
 
 def _calibrate_offset():
-    """Mide el offset palma->yemas con la orientacion home (constante)."""
+    """Measure the palm-to-pad offset at home."""
     _S["pads_offset"] = _pads_center() - _ee_tool_world()
     _, q = _S["hand_body"].get_world_poses()
     quat = q.numpy()[0].astype(float)
@@ -421,9 +423,9 @@ def _classify(t_pos):
     _S["pads_offset"] = _quat_rotate(ori, _S["pads_local"])
     if abs(sy) > abs(sx) and abs(sy) > 0.05:
         if sy > 0:
-            return "Lateral Norte (+Y)", direction, ori
-        return "Lateral Sur (-Y)", direction, ori
-    return "Frontal (-X)", direction, ori
+            return "North side (+Y)", direction, ori
+        return "South side (-Y)", direction, ori
+    return "Front (-X)", direction, ori
 
 
 def _rmpflow_to(target_pos, target_ori, steps, warm_reset=False):
@@ -500,17 +502,26 @@ def _plan_execute_to_pose(pos, ori):
 def _servo_step(position, orientation):
     """Damped differential IK at the measured palm, with joint step limits."""
     art = _S["art"]
-    p, q = _S["hand_body"].get_world_poses()
-    actual = Rotation.from_quat(q.numpy()[0][[1, 2, 3, 0]])
+    if _S.get("encoder_servo"):
+        position_now, actual = _tool_fk()
+        joints = art.get_dof_positions(dof_indices=_S["arm_idx"]).numpy().flatten().astype(float)
+        local = np.asarray(_S["cfg"].kinematics.jacobian(joints, _S["tool"]))
+        _, quat = art.get_world_poses()
+        base_rotation = Rotation.from_quat(quat.numpy()[0][[1, 2, 3, 0]]).as_matrix()
+        matrix = np.vstack((base_rotation @ local[:3], base_rotation @ local[3:]))
+    else:
+        p, q = _S["hand_body"].get_world_poses()
+        position_now = p.numpy()[0]
+        actual = Rotation.from_quat(q.numpy()[0][[1, 2, 3, 0]])
+        jac = art.get_jacobian_matrices().numpy()[0]
+        hand_index = int(art.get_link_indices(_S["hand_link"]).numpy()[0])
+        fixed = jac.shape[0] == len(art.link_names)-1
+        columns = np.array(_S["arm_idx"]) + (0 if fixed else 6)
+        matrix = jac[hand_index-(1 if fixed else 0)][:, columns]
     goal = Rotation.from_quat(np.asarray(orientation)[[1, 2, 3, 0]])
-    error = np.r_[np.asarray(position)-p.numpy()[0], (goal*actual.inv()).as_rotvec()]
+    error = np.r_[np.asarray(position)-position_now, (goal*actual.inv()).as_rotvec()]
     error[:3] = np.clip(error[:3], -0.003, 0.003)
     error[3:] = np.clip(error[3:], -0.025, 0.025)
-    jac = art.get_jacobian_matrices().numpy()[0]
-    hand_index = int(art.get_link_indices(_S["hand_link"]).numpy()[0])
-    fixed = jac.shape[0] == len(art.link_names)-1
-    columns = np.array(_S["arm_idx"]) + (0 if fixed else 6)
-    matrix = jac[hand_index-(1 if fixed else 0)][:, columns]
     delta = matrix.T @ np.linalg.solve(matrix@matrix.T + 0.0004*np.eye(6), error)
     current = art.get_dof_positions(dof_indices=_S["arm_idx"]).numpy().flatten()
     art.set_dof_position_targets(positions=current+np.clip(delta, -0.015, 0.015), dof_indices=_S["arm_idx"])
@@ -531,19 +542,23 @@ def _linear_to(position, orientation, speed=0.025):
         fraction = np.clip(np.dot(measured-start, segment)/max(length*length, 1e-12), 0, 1)
         deviation = np.linalg.norm(measured-start-fraction*segment)
         if deviation > 0.012:
-            raise RuntimeError(f"LINEAR: desviacion {deviation*1000:.1f} mm")
+            raise RuntimeError(f"LINEAR: cross-track deviation {deviation*1000:.1f} mm")
     for _ in range(120):
         if np.linalg.norm(np.asarray(position)-_ee_tool_world()) < 0.004:
             return True
         _servo_step(position, orientation)
-    raise RuntimeError(f"LINEAR: sin convergencia ({np.linalg.norm(np.asarray(position)-_ee_tool_world())*1000:.1f} mm)")
+    raise RuntimeError(f"LINEAR: did not converge ({np.linalg.norm(np.asarray(position)-_ee_tool_world())*1000:.1f} mm)")
 
 
-# ------------------------------------------------------------------ fases
+# ------------------------------------------------------------------ stages
 
 def approach(name, max_reach=None):
-    """RMPflow hasta standoff a 18 cm (objetivo en palma = standoff - offset)."""
+    """Plan the approach to a pre-grasp pose."""
     t_pos, _ = _fruit_live(name)
+    return approach_point(name, t_pos, max_reach)
+
+
+def approach_point(name, t_pos, max_reach=None):
     base = np.array(_stage_robot_base())
     if max_reach is not None and float(np.linalg.norm(t_pos - base)) > max_reach:
         return {"unreachable": True, "dist_m": round(float(np.linalg.norm(t_pos - base)), 3)}
@@ -583,25 +598,25 @@ def approach(name, max_reach=None):
                 planned = True
                 break
     if not planned:
-        raise RuntimeError("APPROACH: sin trayectoria hasta posicion de seguridad")
+        raise RuntimeError("APPROACH: no path to pre-grasp")
     _S["insertion_trace"] = [_S["art"].get_dof_position_targets(dof_indices=_S["arm_idx"]).numpy().flatten().copy()]
     _S["record_insertion"] = True
     _linear_to(tgt, ori)
     err = float(np.linalg.norm(tgt-_ee_tool_world()))
     if err > 0.015:
         if not _plan_execute_to_pose(tgt, ori):
-            raise RuntimeError(f"APPROACH: sin convergencia ({err*1000:.1f} mm)")
+            raise RuntimeError(f"APPROACH: did not converge ({err*1000:.1f} mm)")
         err = float(np.linalg.norm(tgt - _ee_tool_world()))
     if err > 0.015:
-        raise RuntimeError(f"APPROACH: error final {err*1000:.1f} mm")
+        raise RuntimeError(f"APPROACH: final error {err*1000:.1f} mm")
     _grip(True)
     _S["approach_q"] = _S["art"].get_dof_positions(dof_indices=_S["arm_idx"]).numpy().flatten().copy()
-    return {"sector": sector, "tomate": [round(float(v), 4) for v in t_pos],
+    return {"sector": sector, "tomato": [round(float(v), 4) for v in t_pos],
             "standoff_err_mm": round(err * 1000, 1)}
 
 
 def catch(chunk_iters=7):
-    """Entrada lineal y bloques de servo PID hacia el fruto vivo."""
+    """Insert along the approach axis and servo toward the tracked fruit."""
     name = _S["cur"]["name"]
     t_pos, radius = _fruit_live(name)
     app_dir, ori = _S["cur"]["app_dir"], _S["cur"]["ori"]
@@ -639,7 +654,7 @@ def catch(chunk_iters=7):
 
 
 def catch_plan(max_rounds=2):
-    """Correccion cartesiana final sin cambiar de rama de cinematica inversa."""
+    """Apply a final Cartesian correction within the same IK branch."""
     name = _S["cur"]["name"]
     t_pos, radius = _fruit_live(name)
     ori = _S["cur"]["ori"]
@@ -657,7 +672,7 @@ def catch_plan(max_rounds=2):
 
 
 def pull_back():
-    """Repliegue a standoff seguro para reintentar el catch."""
+    """Retrace the insertion to retry from the pre-grasp pose."""
     name = _S["cur"]["name"]
     t_pos, _ = _fruit_live(name)
     app_dir, ori = _S["cur"]["app_dir"], _S["cur"]["ori"]
@@ -667,7 +682,7 @@ def pull_back():
         _updates(1)
     _updates(30)
     if np.linalg.norm(_ee_tool_world()-_S["cur"]["safety"]) > 0.01:
-        raise RuntimeError("RETRY: no alcanzo la posicion de seguridad")
+        raise RuntimeError("RETRY: did not reach pre-grasp")
     _S["insertion_trace"] = [_S["art"].get_dof_position_targets(dof_indices=_S["arm_idx"]).numpy().flatten().copy()]
     _S["record_insertion"] = True
     _S["cs"] = {"it": 0, "hist": [], "done": False, "err": None, "fr": _S["cs"]["fr"]}
@@ -675,11 +690,11 @@ def pull_back():
 
 
 def finish(require_hold=True):
-    """Pinza, retract, verifica agarre, collect planificado al centro, home."""
+    """Close, retract, verify retention, transport to the basket and return home."""
     name = _S["cur"]["name"]
     radius = _S["cs"]["fr"]
     if not _S["cs"].get("done"):
-        raise RuntimeError("CLOSE: captura no convergida")
+        raise RuntimeError("CLOSE: alignment did not converge")
     fruit_before = _fruit_live(name)[0].copy()
     _grip(False, gap=0.001)
     _updates(45)
@@ -687,6 +702,32 @@ def finish(require_hold=True):
     app_dir, ori = _S["cur"]["app_dir"], _S["cur"]["ori"]
     # Reverse the verified Cartesian insertion in joint space. This preserves
     # its IK branch, instead of resolving redundancy differently on extraction.
+    _S["record_insertion"] = False
+    retract_insertion(palm_now)
+    fruit = _fruit_live(name)[0]
+    held = (float(np.linalg.norm(fruit - _pads_center())) < 0.025
+            and float(np.linalg.norm(fruit-fruit_before)) > 0.13)
+    if require_hold and not held:
+        abort_home()
+        return {"fruit": [round(float(v), 4) for v in fruit], "in_basket": False,
+                "planned": False, "grasped": False}
+    bp, bd = _S["basket_pos"], _S["basket_dim"]
+    above = np.array([bp[0], bp[1], bp[2] + bd[2] / 2.0 + 0.12])
+    transport_trace = transport(above, ori)
+    if np.linalg.norm(_fruit_live(name)[0]-_pads_center()) > 0.025:
+        raise RuntimeError("TRANSPORT: fruit lost before release")
+    _grip(True)
+    _updates(180)
+    fruit = _fruit_live(name)[0]
+    in_basket = (abs(fruit[0] - bp[0]) < bd[0] / 2.0 - 0.02
+                 and abs(fruit[1] - bp[1]) < bd[1] / 2.0 - 0.02
+                 and 0.01 < fruit[2] < bp[2] + bd[2] / 2.0 + 0.06)
+    return_empty(transport_trace)
+    return {"fruit": [round(float(v), 4) for v in fruit], "in_basket": bool(in_basket),
+            "planned": True, "grasped": True}
+
+
+def retract_insertion(palm_now):
     _S["record_insertion"] = False
     trace = _S["insertion_trace"]
     start = palm_now.copy()
@@ -698,19 +739,13 @@ def finish(require_hold=True):
         actual = _ee_tool_world()
         fraction = np.clip(np.dot(actual-start,vector)/max(np.dot(vector,vector),1e-12),0,1)
         if np.linalg.norm(actual-start-fraction*vector) > 0.012:
-            raise RuntimeError("RETRACT: desviacion de trayectoria inversa")
+            raise RuntimeError("RETRACT: reverse path deviation")
     _updates(30)
     if np.linalg.norm(_ee_tool_world()-end) > 0.01:
-        raise RuntimeError("RETRACT: no alcanzo la posicion de seguridad")
-    fruit = _fruit_live(name)[0]
-    held = (float(np.linalg.norm(fruit - _pads_center())) < 0.025
-            and float(np.linalg.norm(fruit-fruit_before)) > 0.13)
-    if require_hold and not held:
-        abort_home()
-        return {"fruta": [round(float(v), 4) for v in fruit], "en_cesta": False,
-                "planificado": False, "agarre": False}
-    bp, bd = _S["basket_pos"], _S["basket_dim"]
-    above = np.array([bp[0], bp[1], bp[2] + bd[2] / 2.0 + 0.12])
+        raise RuntimeError("RETRACT: did not reach pre-grasp")
+
+
+def transport(above, ori):
     # Point the hand from the robot toward the basket; preserving a lateral
     # harvest orientation can put the palm beyond Panda's reachable workspace.
     direction = above-np.asarray(_stage_robot_base())
@@ -727,16 +762,11 @@ def finish(require_hold=True):
             planned = True
             break
     if not planned:
-        raise RuntimeError("TRANSPORT: no se encontro trayectoria a cesta")
-    transport_trace = _S["last_trajectory_trace"]
-    if np.linalg.norm(_fruit_live(name)[0]-_pads_center()) > 0.025:
-        raise RuntimeError("TRANSPORT: fruto perdido antes de soltar")
-    _grip(True)
-    _updates(180)
-    fruit = _fruit_live(name)[0]
-    in_basket = (abs(fruit[0] - bp[0]) < bd[0] / 2.0 - 0.02
-                 and abs(fruit[1] - bp[1]) < bd[1] / 2.0 - 0.02
-                 and 0.01 < fruit[2] < bp[2] + bd[2] / 2.0 + 0.06)
+        raise RuntimeError("TRANSPORT: no path to basket")
+    return _S["last_trajectory_trace"]
+
+
+def return_empty(transport_trace):
     # Retrace the feasible transport with the empty gripper. A fixed vertical
     # exit can hit wrist limits; replanning at the rim can start in collision.
     for command in reversed(transport_trace):
@@ -749,15 +779,13 @@ def finish(require_hold=True):
     _S["wb"].synchronize_transforms()
     path = _S["planner"].plan_to_cspace_target(q_now, q_home_arm)
     if path is None:
-        raise RuntimeError("HOME: no se encontro trayectoria de regreso")
+        raise RuntimeError("HOME: no return path")
     traj = path.to_minimal_time_joint_trajectory(
         max_velocities=np.array([2.0] * 7), max_accelerations=np.array([2.0] * 7),
         robot_joint_space=_S["dof_names"], active_joints=_S["cfg"].controlled_joint_names)
     if traj is None or not _run_trajectory(traj):
-        raise RuntimeError("HOME: sin convergencia")
+        raise RuntimeError("HOME: did not converge")
     _S["reset_done"] = False
-    return {"fruta": [round(float(v), 4) for v in fruit], "en_cesta": bool(in_basket),
-            "planificado": bool(planned), "agarre": True}
 
 
 def abort_home():
