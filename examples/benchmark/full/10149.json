@@ -1,0 +1,87 @@
+{
+  "mode": "visual",
+  "seed": 10149,
+  "field_slot": [
+    0,
+    1
+  ],
+  "requested_fruits": 8,
+  "attempts": [
+    {
+      "target": [
+        -0.1325466739876286,
+        0.5293032167819686,
+        0.3884408515962212
+      ],
+      "outcome": "released"
+    },
+    {
+      "target": [
+        -0.05161849412991115,
+        0.6833974893761124,
+        0.29637233966636334
+      ],
+      "outcome": "released"
+    },
+    {
+      "target": [
+        -0.058119526793176,
+        0.6752447325725748,
+        0.39716430665836366
+      ],
+      "outcome": "released"
+    },
+    {
+      "target": [
+        -0.026324467027002807,
+        0.45498768065241524,
+        0.49184532852622886
+      ],
+      "outcome": "LINEAR: cross-track deviation 12.1 mm"
+    },
+    {
+      "target": [
+        -0.07126864523621682,
+        0.6566862479432944,
+        0.5994309950723365
+      ],
+      "outcome": "released"
+    },
+    {
+      "target": [
+        -0.12633660841076252,
+        0.5598880876140351,
+        0.6977445759998
+      ],
+      "outcome": "released"
+    },
+    {
+      "target": [
+        -0.0688213315044896,
+        0.6767523092983125,
+        0.7006892993963096
+      ],
+      "outcome": "released"
+    },
+    {
+      "target": [
+        -0.1494474920373807,
+        0.5988398877864496,
+        0.8485380003334888
+      ],
+      "outcome": "released"
+    }
+  ],
+  "basket": 7,
+  "total": 8,
+  "scored_after_episode": {
+    "Tomato_01": true,
+    "Tomato_02": true,
+    "Tomato_03": true,
+    "Tomato_04": false,
+    "Tomato_05": true,
+    "Tomato_06": true,
+    "Tomato_07": true,
+    "Tomato_08": true
+  }
+}

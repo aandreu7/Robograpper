@@ -1,0 +1,76 @@
+{
+  "dataset": "tomato_dataset_5000_s10027_right_left",
+  "scenes": 100,
+  "variants": {
+    "full": {
+      "hits": 1050,
+      "predicted": 1051,
+      "targets": 1051,
+      "recall": 0.9990485252140818,
+      "precision": 0.9990485252140818,
+      "false_positives_per_scene": 0.01,
+      "median_mm": 2.2343368960784833,
+      "p95_mm": 6.993066976143465
+    },
+    "right camera only": {
+      "hits": 1006,
+      "predicted": 1008,
+      "targets": 1051,
+      "recall": 0.9571836346336822,
+      "precision": 0.998015873015873,
+      "false_positives_per_scene": 0.02,
+      "median_mm": 2.097411762535283,
+      "p95_mm": 7.649972088058333
+    },
+    "left camera only": {
+      "hits": 953,
+      "predicted": 957,
+      "targets": 1051,
+      "recall": 0.9067554709800191,
+      "precision": 0.9958202716823407,
+      "false_positives_per_scene": 0.04,
+      "median_mm": 3.134357199853868,
+      "p95_mm": 12.380776327553225
+    },
+    "no proposal scoring (accept every blob)": {
+      "hits": 1050,
+      "predicted": 26579,
+      "targets": 1051,
+      "recall": 0.9990485252140818,
+      "precision": 0.03950487226757967,
+      "false_positives_per_scene": 255.29,
+      "median_mm": 2.277032442141323,
+      "p95_mm": 7.455731916756623
+    },
+    "no centre-offset regression": {
+      "hits": 1041,
+      "predicted": 1252,
+      "targets": 1051,
+      "recall": 0.9904852521408183,
+      "precision": 0.8314696485623003,
+      "false_positives_per_scene": 2.11,
+      "median_mm": 6.338086588849305,
+      "p95_mm": 16.19857791681264
+    },
+    "surface point (no radius push, no regression)": {
+      "hits": 691,
+      "predicted": 1973,
+      "targets": 1051,
+      "recall": 0.6574690770694577,
+      "precision": 0.35022807906741005,
+      "false_positives_per_scene": 12.82,
+      "median_mm": 16.625538230015213,
+      "p95_mm": 19.71135657505736
+    },
+    "no clustering (no fusion, no duplicate suppression)": {
+      "hits": 1050,
+      "predicted": 3054,
+      "targets": 1051,
+      "recall": 0.9990485252140818,
+      "precision": 0.343811394891945,
+      "false_positives_per_scene": 20.04,
+      "median_mm": 1.3816865846953674,
+      "p95_mm": 3.686000513242142
+    }
+  }
+}

@@ -20,17 +20,36 @@ def proposals(folder):
     return image_proposals(bgr, depth, k, pose)
 
 
+HUE_BANDS = ("red", "orange/yellow", "green")
+
+
+def hue_masks(hsv, depth):
+    """Binary masks of saturated, bright pixels in each fruit hue band (OpenCV hue 0-179)."""
+    h, s, v = cv2.split(hsv)
+    valid = (s > 105) & (v > 60) & (depth > 0) & (depth < 4)
+    return [((hue & valid)).astype("uint8") for hue in (
+        (h <= 11) | (h >= 174), (h >= 15) & (h <= 32), (h >= 33) & (h <= 49))]
+
+
+def blob_peaks(mask):
+    """Distance transform of a mask and its local maxima (one per round blob).
+
+    Each mask pixel gets its Euclidean distance to the nearest background pixel,
+    so a maximum is the centre of the largest inscribed circle and its value is
+    that circle's radius in pixels.
+    """
+    distance = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
+    maxima = (distance >= cv2.dilate(distance, np.ones((9, 9), np.uint8))) & (distance >= 2.5)
+    _, _, _, peaks = cv2.connectedComponentsWithStats(maxima.astype("uint8"))
+    return distance, peaks[1:]
+
+
 def image_proposals(bgr, depth, k, pose):
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
-    h, s, v = cv2.split(hsv)
     features, centers = [], []
-    for band, hue in enumerate(((h <= 11) | (h >= 174), (h >= 15) & (h <= 32),
-                                (h >= 33) & (h <= 49))):
-        mask = (hue & (s > 105) & (v > 60) & (depth > 0) & (depth < 4)).astype("uint8")
-        distance = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
-        maxima = (distance >= cv2.dilate(distance, np.ones((9, 9), np.uint8))) & (distance >= 2.5)
-        _, _, _, peaks = cv2.connectedComponentsWithStats(maxima.astype("uint8"))
-        for u, y in peaks[1:]:
+    for band, mask in enumerate(hue_masks(hsv, depth)):
+        distance, peaks = blob_peaks(mask)
+        for u, y in peaks:
             x, row = round(u), round(y)
             radius = float(distance[row, x])
             patch = depth[max(row-2, 0):row+3, max(x-2, 0):x+3]
@@ -130,50 +149,34 @@ def summarize(rows):
     return dict(hits=tp, predicted=pred, targets=gt, recall=tp/max(gt, 1), precision=tp/max(pred, 1))
 
 
-def baseline(root, rows, checkpoint):
-    import torch
-    from train_tomato_rgbd import TomatoRGBD, TomatoDataset
-
-    torch.set_num_threads(2)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = TomatoRGBD()
-    model.load_state_dict(torch.load(checkpoint, map_location="cpu", weights_only=True)["model"])
-    model.to(device).eval()
-    stats = []
-    with torch.inference_mode():
-        for rgb, geometry, camera, gt, _, present in TomatoDataset(root, rows):
-            score, centers, _ = model(*(v[None].to(device) for v in (rgb, geometry, camera)))
-            stats.append(counts(centers[0, score[0]>=0].cpu().numpy(), gt[present].numpy()))
-    return summarize(stats)
+def evaluate(root, rows, models):
+    """Two-view detection counts over a list of scenes (20 mm gate)."""
+    return summarize([counts([d["world_m"] for d in predict(root/row["folder"], models)],
+                             [t["center_world_m"] for t in inventory(root/row["folder"])]) for row in rows])
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    for arg in ("data", "original-run", "output"):
-        parser.add_argument("--"+arg, required=True, type=Path)
+    parser = argparse.ArgumentParser(description="Train the proposal-score and centre-offset forests.")
+    parser.add_argument("--data", type=Path, required=True, help="Dataset from capture_tomato_dataset.py")
+    parser.add_argument("--output", type=Path, required=True, help="New directory for the four forests")
+    parser.add_argument("--split", type=Path, help="JSON with 'train' and 'validation' folder lists "
+                        "(default: first --train scenes, then the next --validation scenes)")
+    parser.add_argument("--train", type=int, default=500)
+    parser.add_argument("--validation", type=int, default=100)
     args = parser.parse_args()
     cv2.setNumThreads(1)
     cv2.setRNGSeed(27)
-    out = args.output
-    out.mkdir(parents=True, exist_ok=False)
-    original = json.loads((args.original_run/"split.json").read_text())
-    train_rows = original["train"][:500]
-    # Exclude first 20 scenes inspected during colour-range exploration.
-    val_rows = [r for r in original["validation"] if int(r["folder"].split("_")[1]) > 20][:100]
-    (out/"split.json").write_text(json.dumps(dict(train=train_rows, validation=val_rows)))
-    train(args.data, train_rows, out)
-    models = load_models(out)
-    stats, top = [], []
-    with (out/"predictions.jsonl").open("w") as stream:
-        for row in val_rows:
-            folder = args.data/row["folder"]
-            detections = predict(folder, models)
-            gt = [t["center_world_m"] for t in inventory(folder)]
-            pred = [d["world_m"] for d in detections]
-            stats.append(counts(pred, gt))
-            top.append(counts(pred[:1], gt)[0])
-            stream.write(json.dumps(dict(folder=folder.name, detections=detections))+"\n")
-    report = dict(train=len(train_rows), validation=len(val_rows), proposed=summarize(stats),
-                  first_candidate_hits=sum(top), baseline=baseline(args.data, val_rows, args.original_run/"best.pt"))
-    (out/"metrics.json").write_text(json.dumps(report, indent=2))
+    args.output.mkdir(parents=True, exist_ok=False)
+    if args.split:
+        split = json.loads(args.split.read_text())
+    else:
+        folders = sorted(p.name for p in args.data.glob("sample_*") if (p/"sample.json").is_file())
+        split = dict(train=folders[:args.train], validation=folders[args.train:args.train+args.validation])
+    train_rows = [dict(folder=f) for f in split["train"]]
+    val_rows = [dict(folder=f) for f in split["validation"]]
+    (args.output/"split.json").write_text(json.dumps(split))
+    train(args.data, train_rows, args.output)
+    report = dict(train=len(train_rows), validation=len(val_rows),
+                  detection=evaluate(args.data, val_rows, load_models(args.output)))
+    (args.output/"metrics.json").write_text(json.dumps(report, indent=2))
     print(json.dumps(report, indent=2))

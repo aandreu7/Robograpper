@@ -86,7 +86,8 @@ def capture(seed, output, fruit_count, slot, benchmark=False):
     import omni.usd
     from pxr import UsdGeom
 
-    from harvest_env import TomatoHarvestEnv, cumotion_harvest
+    from harvest_env import TomatoHarvestEnv
+    import ground_truth
 
     width, height = RESOLUTION
     start = perf_counter()
@@ -94,7 +95,8 @@ def capture(seed, output, fruit_count, slot, benchmark=False):
     origin = (1.24 * row, .58 * column, 0.)
     env = TomatoHarvestEnv(env_origin=origin, field_seed=seed, field_slot=slot,
                            plant_sample=(seed, fruit_count))
-    setup = env.reset()
+    env.reset()
+    setup = {"targets": [{"name": name} for name in ground_truth.fruit_names(env.env_idx)]}
     setup_seconds = perf_counter() - start
     omni.timeline.get_timeline_interface().set_auto_update(False)
     stage = omni.usd.get_context().get_stage()
@@ -158,7 +160,7 @@ def capture(seed, output, fruit_count, slot, benchmark=False):
             inventory.append({
                 "id": path,
                 "color": mesh.GetPrim().GetAttribute("dataset:color").Get(),
-                "center_world_m": cumotion_harvest._fruit_live(name)[0].tolist(),
+                "center_world_m": ground_truth.fruit_center(name, env.env_idx).tolist(),
                 "diameters_local_m": diameters.tolist(),
                 "diameter_equivalent_m": float(np.cbrt(np.prod(diameters))),
                 "visible_in": [view for view in visible if path in visible[view]],
@@ -198,7 +200,7 @@ def write_view(env, setup, stage, camera, frame, seed, output, plant_extent):
     from PIL import Image, ImageDraw
     from pxr import Usd, UsdGeom
     from scipy.spatial import ConvexHull
-    from harvest_env import cumotion_harvest
+    import ground_truth
 
     width, height = RESOLUTION
     rgb, depth, ids, id_paths = frame
@@ -249,7 +251,7 @@ def write_view(env, setup, stage, camera, frame, seed, output, plant_extent):
         dimensions = np.ptp(vertices, axis=0)
         world_from_mesh = np.asarray(cache.GetLocalToWorldTransform(fruit.GetPrim())).T
         points = transform(vertices, camera_from_world @ world_from_mesh)
-        center_world = cumotion_harvest._fruit_live(active[path])[0]
+        center_world = ground_truth.fruit_center(active[path], env.env_idx)
         center = transform(center_world, camera_from_world)
         uv = project(center)
         if points[:, 2].min() <= 0:

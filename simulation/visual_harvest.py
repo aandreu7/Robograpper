@@ -1,4 +1,9 @@
-"""Online harvest policy. Only calibrated camera streams and robot feedback."""
+"""Online harvest policy.
+
+The policy receives fruit positions only through ``cameras.observe()``. With
+``Cameras`` these come from calibrated RGB-D perception; the privileged mode in
+validation/compare_picking.py swaps in an oracle with the same interface.
+"""
 import numpy as np
 import omni.replicator.core as rep
 import omni.usd
@@ -11,12 +16,15 @@ from harvest_centers import fuse, image_proposals, load_models
 
 
 class Cameras:
-    def __init__(self, models):
+    VIEWS = {"right": "FixedOverviewRGBD", "left": "FixedOppositeRGBD"}
+
+    def __init__(self, models, views=("right", "left")):
         self.models = load_models(models)
         self.sensors = []
         rep.orchestrator.set_capture_on_play(False)
         stage = omni.usd.get_context().get_stage()
-        for side, name in (("right", "FixedOverviewRGBD"), ("left", "FixedOppositeRGBD")):
+        for side in views:
+            name = self.VIEWS[side]
             path = "/World/Env_0/" + name
             cam = UsdGeom.Camera.Get(stage, path)
             cam.GetPrim().GetAttribute("omni:sensor:tickRate").Set(0.)
@@ -39,7 +47,7 @@ class Cameras:
                 if color.shape[:2] != (360, 480) or z.shape != (360, 480) or not np.isfinite(z).any():
                     break
                 views.append((side, image_proposals(color[..., 2::-1], z, k, pose)))
-            if len(views) == 2:
+            if len(views) == len(self.sensors):
                 return fuse(views, self.models)
         raise RuntimeError("RGB-D frames unavailable")
 
@@ -126,10 +134,10 @@ def unload(robot, drop, seed):
     raise RuntimeError("TRANSPORT: no feasible overhead drop")
 
 
-def grasp(robot, cameras, target, drop, retry):
+def grasp(robot, cameras, target, drop, retry, refine=True):
     s = robot._S
     seed = s["q_home"][s["arm_idx"]]
-    _, radial, _ = robot._classify(target)
+    radial = robot.approach_direction(target)
     # Check IK along the whole insertion before moving, including wrist limits.
     entry = None
     for pitch in (0., -.32, .32):
@@ -158,9 +166,12 @@ def grasp(robot, cameras, target, drop, retry):
     s["cur"] = {"safety": safety-offset}
     s["record_insertion"] = True
     s["insertion_trace"] = [s["art"].get_dof_position_targets(dof_indices=s["arm_idx"]).numpy().flatten()]
-    target = nearest_detection(cameras, target)
+    # Closed-loop refinement: re-observe the fruit before each insertion segment.
+    if refine:
+        target = nearest_detection(cameras, target)
     robot._linear_to(target-.030*direction-offset, ori)
-    target = nearest_detection(cameras, target)
+    if refine:
+        target = nearest_detection(cameras, target)
     robot._linear_to(target-offset, ori, speed=.015)
     robot._grip(False, gap=.001)
     robot._updates(45)
@@ -195,7 +206,7 @@ def planning_scene(robot, other_fruit, axis):
                                                  tool_frame=s["tool"])
 
 
-def harvest(robot, cameras, drop):
+def harvest(robot, cameras, drop, on_attempt=None, refine=True):
     history = []
     attempted = []
     base = robot._stage_robot_base()
@@ -225,7 +236,7 @@ def harvest(robot, cameras, drop):
         robot._S["record_insertion"] = False
         robot._S["insertion_trace"] = []
         try:
-            outcome = grasp(robot, cameras, target, drop, retry=tries > 0)
+            outcome = grasp(robot, cameras, target, drop, retry=tries > 0, refine=refine)
         except RuntimeError as exc:
             outcome = str(exc)
             if outcome.startswith(("RETRACT", "TRANSPORT", "HOME")):
@@ -239,5 +250,7 @@ def harvest(robot, cameras, drop):
             robot._updates(45)
             robot.abort_home()
         history.append(dict(target=target.tolist(), outcome=outcome))
-        print("VISUAL", history[-1], flush=True)
+        print("ATTEMPT", history[-1], flush=True)
+        if on_attempt is not None:
+            on_attempt(history[-1])
     return history

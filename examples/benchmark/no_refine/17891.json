@@ -1,0 +1,466 @@
+{
+  "mode": "visual",
+  "views": [
+    "right",
+    "left"
+  ],
+  "refine": false,
+  "seed": 17891,
+  "field_slot": [
+    1,
+    2
+  ],
+  "requested_fruits": 12,
+  "attempts": [
+    {
+      "target": [
+        1.1187019745294118,
+        1.1220436201160902,
+        0.29797749786110866
+      ],
+      "outcome": "released"
+    },
+    {
+      "target": [
+        1.2103002985235296,
+        1.248141500224348,
+        0.16480926057756706
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.1778145882804165,
+        1.2700823242184767,
+        0.2948753985072736
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.1026067011467966,
+        1.126652872831241,
+        0.49139044608396887
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.189344549347948,
+        1.2631338266227394,
+        0.3949542571757212
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.1710742305857966,
+        1.2600804862825847,
+        0.49432034899306465
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.161394943763388,
+        1.2685037729268673,
+        0.5933984656303659
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.1694632884777936,
+        1.0088797762830524,
+        0.5903307862695897
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.1289344321437687,
+        1.1479227259616893,
+        0.699584344482225
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.1611916399114786,
+        1.0224035168763705,
+        0.6928818870671973
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.0802575441971864,
+        1.1328682412322315,
+        0.7929698111116574
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.142809568591081,
+        1.2611589401585355,
+        0.7955636374897173
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.174696638951977,
+        1.0638019813277093,
+        0.7948136395643646
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.1800285359142848,
+        1.2682327660235762,
+        0.2946361338770034
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.1034691951808102,
+        1.1258860961172723,
+        0.49142913932152166
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.1891029174403878,
+        1.2629098137492367,
+        0.3949818862100425
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.171126092421035,
+        1.2600551538725409,
+        0.4944230649420166
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.1563462243931948,
+        1.2694336070409047,
+        0.5927501333063233
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.1693226601668756,
+        1.0090059223675076,
+        0.5903312233059695
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.128140835866019,
+        1.149027458130831,
+        0.6993629538424762
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.1612504107596664,
+        1.0223934232959302,
+        0.6928438542954555
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.0803304287685678,
+        1.132789764743572,
+        0.7930103610335384
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.1430493418992906,
+        1.261304082713756,
+        0.7956414563143038
+      ],
+      "outcome": "no feasible insertion"
+    },
+    {
+      "target": [
+        1.1733130508504184,
+        1.0644283244540735,
+        0.7937462256797062
+      ],
+      "outcome": "no feasible insertion"
+    }
+  ],
+  "wall_time_s": 184.9,
+  "basket": 1,
+  "total": 12,
+  "scored_after_episode": {
+    "Tomato_01": false,
+    "Tomato_02": true,
+    "Tomato_03": false,
+    "Tomato_04": false,
+    "Tomato_05": false,
+    "Tomato_06": false,
+    "Tomato_07": false,
+    "Tomato_08": false,
+    "Tomato_09": false,
+    "Tomato_10": false,
+    "Tomato_11": false,
+    "Tomato_12": false
+  },
+  "fruit_diagnosis": {
+    "Tomato_01": {
+      "status": "attempted_still_on_plant",
+      "initial_m": [
+        1.177775704134953,
+        1.2689648322771965,
+        0.29617757118787247
+      ],
+      "final_m": [
+        1.177775262655746,
+        1.2689603800672138,
+        0.2961791667450691
+      ],
+      "height_m": 0.29617757118787247,
+      "radius_m": 0.021074850112199783,
+      "attempts": [
+        "no feasible insertion",
+        "no feasible insertion"
+      ],
+      "nearest_attempt_mm": 1.7163781359865249
+    },
+    "Tomato_02": {
+      "status": "in_basket",
+      "initial_m": [
+        1.1196544636313774,
+        1.121286576494728,
+        0.2985338158420172
+      ],
+      "final_m": [
+        1.0087106985951262,
+        1.560091311982855,
+        0.02825128599581625
+      ],
+      "height_m": 0.2985338158420172,
+      "radius_m": 0.016425570473074913,
+      "attempts": [
+        "released"
+      ],
+      "nearest_attempt_mm": 1.3378491058003148
+    },
+    "Tomato_03": {
+      "status": "attempted_still_on_plant",
+      "initial_m": [
+        1.1896195457061876,
+        1.2622245690455998,
+        0.39714783506575324
+      ],
+      "final_m": [
+        1.1896193964437103,
+        1.2622236190986242,
+        0.3971496549053463
+      ],
+      "height_m": 0.39714783506575324,
+      "radius_m": 0.0203534122556448,
+      "attempts": [
+        "no feasible insertion",
+        "no feasible insertion"
+      ],
+      "nearest_attempt_mm": 2.3297638323316203
+    },
+    "Tomato_04": {
+      "status": "attempted_still_on_plant",
+      "initial_m": [
+        1.1712015705668053,
+        1.2593517225614854,
+        0.494858646060299
+      ],
+      "final_m": [
+        1.1712115935915342,
+        1.2593432584049973,
+        0.49486055950155533
+      ],
+      "height_m": 0.494858646060299,
+      "radius_m": 0.021862976253032684,
+      "attempts": [
+        "no feasible insertion",
+        "no feasible insertion"
+      ],
+      "nearest_attempt_mm": 0.8308089253650617
+    },
+    "Tomato_05": {
+      "status": "attempted_still_on_plant",
+      "initial_m": [
+        1.102042821458098,
+        1.1284909148195317,
+        0.49201075017062273
+      ],
+      "final_m": [
+        1.1020559092499262,
+        1.128480819035612,
+        0.4920127375434478
+      ],
+      "height_m": 0.49201075017062273,
+      "radius_m": 0.022473063319921494,
+      "attempts": [
+        "no feasible insertion",
+        "no feasible insertion"
+      ],
+      "nearest_attempt_mm": 2.020182123959554
+    },
+    "Tomato_06": {
+      "status": "attempted_still_on_plant",
+      "initial_m": [
+        1.1525621462215987,
+        1.2736213420553868,
+        0.5912541706204572
+      ],
+      "final_m": [
+        1.1523464481131602,
+        1.273870914933226,
+        0.5912591023767481
+      ],
+      "height_m": 0.5912541706204572,
+      "radius_m": 0.023254698142409325,
+      "attempts": [
+        "no feasible insertion",
+        "no feasible insertion"
+      ],
+      "nearest_attempt_mm": 5.839030443299076
+    },
+    "Tomato_07": {
+      "status": "attempted_still_on_plant",
+      "initial_m": [
+        1.1699829855383213,
+        1.009894287423508,
+        0.5904564159091624
+      ],
+      "final_m": [
+        1.1699655739467993,
+        1.0098783362246253,
+        0.5904589104033271
+      ],
+      "height_m": 0.5904564159091624,
+      "radius_m": 0.022950608283281326,
+      "attempts": [
+        "no feasible insertion",
+        "no feasible insertion"
+      ],
+      "nearest_attempt_mm": 1.113954782202365
+    },
+    "Tomato_08": {
+      "status": "attempted_still_on_plant",
+      "initial_m": [
+        1.1284016566425525,
+        1.1501004558647934,
+        0.6989154832293697
+      ],
+      "final_m": [
+        1.1283884845907683,
+        1.1500867678025084,
+        0.6989170085993321
+      ],
+      "height_m": 0.6989154832293697,
+      "radius_m": 0.022529296576976776,
+      "attempts": [
+        "no feasible insertion",
+        "no feasible insertion"
+      ],
+      "nearest_attempt_mm": 1.1914619440643783
+    },
+    "Tomato_09": {
+      "status": "attempted_still_on_plant",
+      "initial_m": [
+        1.1618025657036468,
+        1.0234831867430192,
+        0.6927006415879516
+      ],
+      "final_m": [
+        1.1617997417333779,
+        1.023476192472153,
+        0.6927018097454226
+      ],
+      "height_m": 0.6927006415879516,
+      "radius_m": 0.021144678816199303,
+      "attempts": [
+        "no feasible insertion",
+        "no feasible insertion"
+      ],
+      "nearest_attempt_mm": 1.2300281835648714
+    },
+    "Tomato_10": {
+      "status": "attempted_still_on_plant",
+      "initial_m": [
+        1.1469210109205532,
+        1.2586181192942387,
+        0.7950240158997278
+      ],
+      "final_m": [
+        1.1469486001914289,
+        1.258589523585554,
+        0.7950253680331641
+      ],
+      "height_m": 0.7950240158997278,
+      "radius_m": 0.025390690192580223,
+      "attempts": [
+        "no feasible insertion",
+        "no feasible insertion"
+      ],
+      "nearest_attempt_mm": 4.752415508637818
+    },
+    "Tomato_11": {
+      "status": "attempted_still_on_plant",
+      "initial_m": [
+        1.0852976608526055,
+        1.1295192905779357,
+        0.794807467664439
+      ],
+      "final_m": [
+        1.0853075536719912,
+        1.1295105438241235,
+        0.7948082952347615
+      ],
+      "height_m": 0.794807467664439,
+      "radius_m": 0.02065460756421089,
+      "attempts": [
+        "no feasible insertion",
+        "no feasible insertion"
+      ],
+      "nearest_attempt_mm": 6.212808389739356
+    },
+    "Tomato_12": {
+      "status": "attempted_still_on_plant",
+      "initial_m": [
+        1.1702816209815923,
+        1.0652853781610678,
+        0.795838785796097
+      ],
+      "final_m": [
+        1.1702746089592848,
+        1.0652673652849718,
+        0.795839469557735
+      ],
+      "height_m": 0.795838785796097,
+      "radius_m": 0.023350082337856293,
+      "attempts": [
+        "no feasible insertion",
+        "no feasible insertion"
+      ],
+      "nearest_attempt_mm": 3.7819196113869435
+    }
+  }
+}
